@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "STRATA 層析",
+    "slug": "strata-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "strata",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0c0e13"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
