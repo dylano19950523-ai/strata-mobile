@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#0a0c10; }
+  * { box-sizing:border-box; }
+  ::-webkit-scrollbar { width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb { background:rgba(128,128,128,0.35); border-radius:8px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  @keyframes livedot { 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+  @keyframes bubblein { from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+  input:focus { outline:none; }
+</style>
+</helmet>
+<div style="{{ rootVars }}">
+<div style="min-height:100vh; background:var(--bg); color:var(--text); font-family:'Noto Sans SC',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif; font-size:var(--fs); display:flex; flex-direction:column;">
+
+  <!-- TOP BAR -->
+  <div style="display:flex; align-items:center; gap:24px; padding:0 20px; height:56px; background:var(--panel); border-bottom:1px solid var(--border); flex:none;">
+    <div style="display:flex; align-items:baseline; gap:9px;">
+      <span style="font-family:'Noto Serif SC',serif; font-weight:700; font-size:19px; letter-spacing:0.02em;">STRATA</span>
+      <span style="font-size:11px; color:var(--muted); letter-spacing:0.16em;">層析 · 看盤策略</span>
+    </div>
+    <div style="display:flex; gap:4px; margin-left:8px;">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+        <button onClick="{{ t.onClick }}" style="{{ t.style }}">{{ t.label }}</button>
+      </sc-for>
+    </div>
+    <div style="flex:1;"></div>
+    <div style="display:flex; align-items:center; gap:6px; padding:3px; background:var(--panel2); border:1px solid var(--border); border-radius:999px;">
+      <sc-for list="{{ themeBtns }}" as="b" hint-placeholder-count="2">
+        <button onClick="{{ b.onClick }}" style="{{ b.style }}">{{ b.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div style="flex:1; display:flex; min-height:0;">
+
+    <!-- MAIN -->
+    <div style="flex:1; min-width:0; overflow:auto; padding:20px;">
+
+      <!-- WATCH VIEW -->
+      <sc-if value="{{ isWatch }}" hint-placeholder-val="{{ true }}">
+      <div>
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
+          <span style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:16px;">自選清單</span>
+          <span style="font-size:11px; color:var(--muted);">點欄位標籤可增減 · 或讓 AI 助理代勞</span>
+          <div style="flex:1;"></div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;">
+          <sc-for list="{{ colChips }}" as="c" hint-placeholder-count="8">
+            <button onClick="{{ c.onClick }}" style="{{ c.style }}">{{ c.label }}</button>
+          </sc-for>
+        </div>
+
+        <div style="display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap;">
+          <!-- table -->
+          <div style="flex:1.5; min-width:340px; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow);">
+            <div style="display:flex; padding:0 14px; height:38px; align-items:center; border-bottom:1px solid var(--border); background:var(--panel2);">
+              <sc-for list="{{ headerCells }}" as="h" hint-placeholder-count="6">
+                <div style="{{ h.style }}">{{ h.label }}</div>
+              </sc-for>
+            </div>
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="9">
+              <div onClick="{{ r.onClick }}" style="{{ r.style }}">
+                <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="6">
+                  <div style="{{ c.style }}">{{ c.text }}</div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+
+          <!-- detail / chart -->
+          <div style="flex:1.1; min-width:320px; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow);">
+            <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:6px;">
+              <div>
+                <div style="display:flex; align-items:baseline; gap:8px;">
+                  <span style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:18px;">{{ sel.name }}</span>
+                  <span style="font-size:11px; color:var(--muted); font-family:var(--mono);">{{ sel.symbol }} · {{ sel.market }}</span>
+                </div>
+                <div style="display:flex; align-items:baseline; gap:10px; margin-top:4px;">
+                  <span style="font-family:var(--mono); font-size:26px; font-weight:600;">{{ sel.price }}</span>
+                  <span style="{{ sel.changeStyle }}">{{ sel.changeTxt }}</span>
+                </div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <sc-for list="{{ sel.badges }}" as="b" hint-placeholder-count="3">
+                  <div style="{{ b.style }}"><span style="color:var(--muted); font-size:10px;">{{ b.k }}</span><span style="font-family:var(--mono); font-weight:600;">{{ b.v }}</span></div>
+                </sc-for>
+              </div>
+            </div>
+            <svg viewBox="0 0 1000 360" preserveAspectRatio="none" style="width:100%; height:240px; display:block; margin-top:8px;">
+              <sc-for list="{{ vols }}" as="v" hint-placeholder-count="40">
+                <rect x="{{ v.x }}" y="{{ v.y }}" width="{{ v.w }}" height="{{ v.h }}" fill="{{ v.color }}" fill-opacity="0.4"></rect>
+              </sc-for>
+              <polyline points="{{ maPoints }}" fill="none" stroke="{{ accentColor }}" stroke-width="2"></polyline>
+              <sc-for list="{{ candles }}" as="c" hint-placeholder-count="40">
+                <g>
+                  <line x1="{{ c.cx }}" y1="{{ c.wickTop }}" x2="{{ c.cx }}" y2="{{ c.wickBot }}" stroke="{{ c.color }}" stroke-width="1.4"></line>
+                  <rect x="{{ c.x }}" y="{{ c.y }}" width="{{ c.w }}" height="{{ c.h }}" fill="{{ c.color }}"></rect>
+                </g>
+              </sc-for>
+            </svg>
+            <div style="display:flex; gap:10px; margin-top:10px; font-size:11px; color:var(--muted);">
+              <span style="display:flex; align-items:center; gap:5px;"><span style="width:14px; height:2px; background:var(--accent); display:inline-block;"></span>MA20</span>
+              <span>K 線為示意資料</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- TRADE VIEW -->
+      <sc-if value="{{ isTrade }}" hint-placeholder-val="{{ false }}">
+      <div>
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+          <span style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:16px;">模擬交易</span>
+          <span style="font-size:11px; color:var(--muted);">虛擬資金 · 不涉及真實下單</span>
+        </div>
+        <div style="display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap;">
+          <!-- ticket -->
+          <div style="width:300px; flex:none; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow);">
+            <div style="display:flex; gap:6px; margin-bottom:14px;">
+              <sc-for list="{{ sideBtns }}" as="s" hint-placeholder-count="2">
+                <button onClick="{{ s.onClick }}" style="{{ s.style }}">{{ s.label }}</button>
+              </sc-for>
+            </div>
+            <div style="font-size:11px; color:var(--muted); margin-bottom:5px;">標的</div>
+            <div style="display:flex; align-items:baseline; justify-content:space-between; padding:9px 12px; background:var(--panel2); border:1px solid var(--border); border-radius:8px; margin-bottom:12px;">
+              <span style="font-weight:500;">{{ sel.name }}</span>
+              <span style="font-family:var(--mono); color:var(--muted); font-size:12px;">{{ sel.symbol }}</span>
+            </div>
+            <div style="font-size:11px; color:var(--muted); margin-bottom:5px;">數量</div>
+            <div style="display:flex; gap:6px; margin-bottom:12px;">
+              <button onClick="{{ qtyDown }}" style="width:38px; height:38px; flex:none; border:1px solid var(--border); background:var(--panel2); color:var(--text); border-radius:8px; cursor:pointer; font-size:18px;">−</button>
+              <input value="{{ qty }}" onInput="{{ onQty }}" style="flex:1; height:38px; text-align:center; border:1px solid var(--border); background:var(--panel2); color:var(--text); border-radius:8px; font-family:var(--mono); font-size:15px;" />
+              <button onClick="{{ qtyUp }}" style="width:38px; height:38px; flex:none; border:1px solid var(--border); background:var(--panel2); color:var(--text); border-radius:8px; cursor:pointer; font-size:18px;">+</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; padding:10px 0; border-top:1px solid var(--border); margin-bottom:12px;">
+              <span style="color:var(--muted);">預估金額</span>
+              <span style="font-family:var(--mono); font-weight:600;">{{ estCost }}</span>
+            </div>
+            <button onClick="{{ submitOrder }}" style="{{ submitStyle }}">{{ submitLabel }}</button>
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:12px;">
+              <span>可用資金</span>
+              <span style="font-family:var(--mono);">{{ cash }}</span>
+            </div>
+          </div>
+
+          <!-- positions + log -->
+          <div style="flex:1; min-width:320px; display:flex; flex-direction:column; gap:16px;">
+            <div style="background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow);">
+              <div style="padding:11px 14px; font-weight:500; border-bottom:1px solid var(--border); background:var(--panel2);">持倉</div>
+              <div style="display:flex; padding:0 14px; height:32px; align-items:center; font-size:11px; color:var(--muted); border-bottom:1px solid var(--border);">
+                <div style="flex:1.4;">標的</div><div style="flex:1; text-align:right;">數量</div><div style="flex:1; text-align:right;">均價</div><div style="flex:1; text-align:right;">現價</div><div style="flex:1; text-align:right;">損益</div>
+              </div>
+              <sc-for list="{{ positions }}" as="p" hint-placeholder-count="3">
+                <div style="display:flex; padding:0 14px; height:42px; align-items:center; border-bottom:1px solid var(--border); font-family:var(--mono); font-size:13px;">
+                  <div style="flex:1.4; font-family:'Noto Sans SC';">{{ p.name }}</div>
+                  <div style="flex:1; text-align:right;">{{ p.qty }}</div>
+                  <div style="flex:1; text-align:right; color:var(--muted);">{{ p.avg }}</div>
+                  <div style="flex:1; text-align:right;">{{ p.now }}</div>
+                  <div style="{{ p.pnlStyle }}">{{ p.pnl }}</div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow);">
+              <div style="padding:11px 14px; font-weight:500; border-bottom:1px solid var(--border); background:var(--panel2);">近期模擬委託</div>
+              <sc-for list="{{ orderLog }}" as="o" hint-placeholder-count="2">
+                <div style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--border); font-size:12px;">
+                  <span style="{{ o.tagStyle }}">{{ o.tag }}</span>
+                  <span style="font-family:'Noto Sans SC'; font-weight:500;">{{ o.name }}</span>
+                  <span style="color:var(--muted); font-family:var(--mono);">{{ o.detail }}</span>
+                  <span style="flex:1;"></span>
+                  <span style="color:var(--muted); font-size:11px;">{{ o.time }}</span>
+                </div>
+              </sc-for>
+              <sc-if value="{{ noOrders }}" hint-placeholder-val="{{ true }}">
+                <div style="padding:18px 14px; font-size:12px; color:var(--muted); text-align:center;">尚無模擬委託，於左側送出一筆試試。</div>
+              </sc-if>
+            </div>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- REPORT VIEW -->
+      <sc-if value="{{ isReport }}" hint-placeholder-val="{{ false }}">
+      <div>
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+          <span style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:16px;">策略報告</span>
+          <span style="padding:3px 9px; background:var(--panel2); border:1px solid var(--border); border-radius:999px; font-size:11px; color:var(--muted);">均線交叉策略 · 近 12 個月回測</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:16px;">
+          <sc-for list="{{ stats }}" as="s" hint-placeholder-count="6">
+            <div style="background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:13px 14px; box-shadow:var(--shadow);">
+              <div style="font-size:10.5px; color:var(--muted); margin-bottom:7px; white-space:nowrap;">{{ s.label }}</div>
+              <div style="{{ s.valStyle }}">{{ s.value }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
+            <span style="font-weight:500;">權益曲線</span>
+            <span style="font-size:11px; color:var(--muted);">起始 NT$1,000,000</span>
+          </div>
+          <svg viewBox="0 0 1000 280" preserveAspectRatio="none" style="width:100%; height:200px; display:block;">
+            <polyline points="{{ eqArea }}" fill="{{ accentColor }}" fill-opacity="0.10" stroke="none"></polyline>
+            <polyline points="{{ eqLine }}" fill="none" stroke="{{ accentColor }}" stroke-width="2.2"></polyline>
+          </svg>
+        </div>
+        <div style="background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow);">
+          <div style="padding:11px 14px; font-weight:500; border-bottom:1px solid var(--border); background:var(--panel2);">交易明細</div>
+          <div style="display:flex; padding:0 14px; height:32px; align-items:center; font-size:11px; color:var(--muted); border-bottom:1px solid var(--border);">
+            <div style="flex:1.4;">標的</div><div style="flex:1;">方向</div><div style="flex:1; text-align:right;">進場</div><div style="flex:1; text-align:right;">出場</div><div style="flex:1; text-align:right;">報酬</div>
+          </div>
+          <sc-for list="{{ trades }}" as="t" hint-placeholder-count="5">
+            <div style="display:flex; padding:0 14px; height:40px; align-items:center; border-bottom:1px solid var(--border); font-size:13px;">
+              <div style="flex:1.4; font-weight:500;">{{ t.name }}</div>
+              <div style="flex:1;"><span style="{{ t.dirStyle }}">{{ t.dir }}</span></div>
+              <div style="flex:1; text-align:right; font-family:var(--mono); color:var(--muted);">{{ t.in }}</div>
+              <div style="flex:1; text-align:right; font-family:var(--mono); color:var(--muted);">{{ t.out }}</div>
+              <div style="{{ t.retStyle }}">{{ t.ret }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      </sc-if>
+
+    </div>
+
+    <!-- AI PANEL -->
+    <div style="width:340px; flex:none; background:var(--panel); border-left:1px solid var(--border); display:flex; flex-direction:column; min-height:0;">
+      <div style="padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:9px; flex:none;">
+        <span style="width:8px; height:8px; border-radius:50%; background:var(--accent); animation:livedot 1.8s ease-in-out infinite;"></span>
+        <span style="font-weight:600;">介面助理</span>
+        <span style="font-size:11px; color:var(--muted);">用對話重塑畫面</span>
+      </div>
+      <div style="flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:10px;">
+        <sc-for list="{{ messages }}" as="m" hint-placeholder-count="2">
+          <div style="{{ m.wrapStyle }}"><div style="{{ m.style }}">{{ m.text }}</div></div>
+        </sc-for>
+      </div>
+      <div style="padding:0 16px 10px; display:flex; flex-wrap:wrap; gap:6px; flex:none;">
+        <sc-for list="{{ chips }}" as="c" hint-placeholder-count="5">
+          <button onClick="{{ c.onClick }}" style="padding:6px 10px; font-size:11px; background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:999px; cursor:pointer;">{{ c.label }}</button>
+        </sc-for>
+      </div>
+      <div style="padding:12px 16px 16px; border-top:1px solid var(--border); display:flex; gap:8px; flex:none;">
+        <input value="{{ draft }}" onInput="{{ onDraft }}" onKeyDown="{{ onKey }}" placeholder="例如：換深色資訊密集風、加上 RSI" style="flex:1; height:40px; padding:0 12px; background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:10px; font-size:13px; font-family:'Noto Sans SC';" />
+        <button onClick="{{ send }}" style="width:44px; height:40px; flex:none; background:var(--accent); color:#fff; border:none; border-radius:10px; cursor:pointer; font-size:16px; font-weight:600;">↑</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:820}}">
+class Component extends DCLogic {
+  state = {
+    view: 'watch',
+    theme: 'light',
+    accent: 'teal',
+    fontScale: 1,
+    cols: ['symbol','name','price','change','changePct','volume'],
+    selected: '2330',
+    draft: '',
+    side: 'buy',
+    qty: 1,
+    orderLog: [],
+    cash: 1000000,
+    messages: [{ role:'assistant', text:'嗨，我是介面助理。試試「換深色資訊密集風」「加上 RSI 和市值欄位」「切換到策略報告」——畫面會即時改變。' }],
+  };
+
+  // ---------- static data ----------
+  assets() {
+    return [
+      { symbol:'2330', name:'台積電', market:'台股', price:1035, change:18, pct:1.77, volume:42100, amount:435, cap:268000, rsi:62.4, macd:8.1, pe:24.3 },
+      { symbol:'2454', name:'聯發科', market:'台股', price:1390, change:-25, pct:-1.77, volume:8600, amount:120, cap:22200, rsi:48.1, macd:-3.2, pe:19.8 },
+      { symbol:'0050', name:'元大台灣50', market:'ETF', price:198.4, change:1.2, pct:0.61, volume:31200, amount:62, cap:0, rsi:55.0, macd:1.1, pe:0 },
+      { symbol:'2317', name:'鴻海', market:'台股', price:212.5, change:-1.5, pct:-0.70, volume:55800, amount:118, cap:29400, rsi:44.9, macd:-1.8, pe:13.2 },
+      { symbol:'AAPL', name:'蘋果', market:'美股', price:234.6, change:2.84, pct:1.23, volume:51200, amount:120, cap:3560000, rsi:58.7, macd:1.9, pe:36.1 },
+      { symbol:'NVDA', name:'輝達', market:'美股', price:178.2, change:5.61, pct:3.25, volume:240500, amount:430, cap:4380000, rsi:71.2, macd:4.4, pe:54.0 },
+      { symbol:'TSLA', name:'特斯拉', market:'美股', price:412.9, change:-8.3, pct:-1.97, volume:98400, amount:406, cap:1320000, rsi:46.3, macd:-2.6, pe:88.5 },
+      { symbol:'BTC', name:'比特幣', market:'加密', price:1182400, change:21500, pct:1.85, volume:18900, amount:0, cap:0, rsi:64.0, macd:9.2, pe:0 },
+      { symbol:'ETH', name:'以太幣', market:'加密', price:78250, change:-940, pct:-1.19, volume:42300, amount:0, cap:0, rsi:51.4, macd:-1.0, pe:0 },
+    ];
+  }
+  asset(sym) { return this.assets().find(a => a.symbol === sym) || this.assets()[0]; }
+
+  masterCols() {
+    return [
+      { key:'symbol', label:'代號', flex:0.9, align:'left', mono:true },
+      { key:'name', label:'名稱', flex:1.2, align:'left', mono:false },
+      { key:'price', label:'現價', flex:1, align:'right', mono:true },
+      { key:'change', label:'漲跌', flex:1, align:'right', mono:true, dir:true },
+      { key:'changePct', label:'漲跌幅', flex:1, align:'right', mono:true, dir:true },
+      { key:'volume', label:'成交量', flex:1, align:'right', mono:true },
+      { key:'amount', label:'成交額(億)', flex:1, align:'right', mono:true },
+      { key:'cap', label:'市值(億)', flex:1, align:'right', mono:true },
+      { key:'rsi', label:'RSI', flex:0.8, align:'right', mono:true },
+      { key:'macd', label:'MACD', flex:0.8, align:'right', mono:true, dir:true },
+      { key:'pe', label:'本益比', flex:0.9, align:'right', mono:true },
+    ];
+  }
+
+  accentHex() {
+    const dark = this.state.theme === 'dark';
+    const map = {
+      teal:   dark ? '#2dd4bf' : '#0f9b8e',
+      blue:   dark ? '#5b8cff' : '#2f6fed',
+      amber:  dark ? '#e7b94d' : '#c9842a',
+      violet: dark ? '#9d86ff' : '#7c5cff',
+      rose:   dark ? '#ff7d92' : '#d6456a',
+    };
+    return map[this.state.accent] || map.teal;
+  }
+  upHex()   { return this.state.theme === 'dark' ? '#ff5d54' : '#c0392b'; }
+  downHex() { return this.state.theme === 'dark' ? '#2fcf8b' : '#1f9d57'; }
+
+  buildVars() {
+    const s = this.state;
+    const dark = s.theme === 'dark';
+    const base = dark ? {
+      bg:'#0a0c10', panel:'#12151b', panel2:'#191d25', text:'#e9ebef',
+      muted:'#7e8593', border:'#222834', row:'8px', fs:12.5, radius:'7px', shadow:'none'
+    } : {
+      bg:'#f3f1ea', panel:'#ffffff', panel2:'#f7f5ef', text:'#1a1712',
+      muted:'#8b8576', border:'#e7e2d6', row:'14px', fs:14, radius:'14px', shadow:'0 1px 3px rgba(40,30,10,0.05)'
+    };
+    const fs = (base.fs * s.fontScale).toFixed(1) + 'px';
+    return `--bg:${base.bg}; --panel:${base.panel}; --panel2:${base.panel2}; --text:${base.text}; --muted:${base.muted}; --border:${base.border}; --accent:${this.accentHex()}; --up:${this.upHex()}; --down:${this.downHex()}; --row:${base.row}; --fs:${fs}; --radius:${base.radius}; --shadow:${base.shadow}; --mono:'IBM Plex Mono', ui-monospace, monospace;`;
+  }
+
+  // ---------- formatting ----------
+  fmt(n, dp) {
+    if (n === 0 || n === undefined || n === null) return '—';
+    const v = Number(n);
+    return v.toLocaleString('en-US', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 });
+  }
+  dirColor(n) { return n > 0 ? 'var(--up)' : (n < 0 ? 'var(--down)' : 'var(--muted)'); }
+
+  cellText(a, key) {
+    switch (key) {
+      case 'symbol': return a.symbol;
+      case 'name': return a.name;
+      case 'price': return this.fmt(a.price, a.price < 100 ? 2 : (a.price >= 1000 ? 0 : 1));
+      case 'change': return (a.change > 0 ? '+' : '') + this.fmt(a.change, Math.abs(a.change) < 100 ? 2 : 0);
+      case 'changePct': return (a.pct > 0 ? '+' : '') + a.pct.toFixed(2) + '%';
+      case 'volume': return this.fmt(a.volume);
+      case 'amount': return a.amount ? this.fmt(a.amount) : '—';
+      case 'cap': return a.cap ? this.fmt(a.cap) : '—';
+      case 'rsi': return a.rsi.toFixed(1);
+      case 'macd': return (a.macd > 0 ? '+' : '') + a.macd.toFixed(1);
+      case 'pe': return a.pe ? a.pe.toFixed(1) : '—';
+      default: return '';
+    }
+  }
+
+  // ---------- chart ----------
+  seed(str) { let h = 2166136261; for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  rng(seed) { let t = seed; return () => { t += 0x6D2B79F5; let x = Math.imul(t ^ (t>>>15), t|1); x ^= x + Math.imul(x ^ (x>>>7), x|61); return ((x ^ (x>>>14))>>>0)/4294967296; }; }
+
+  genCandles(a) {
+    const n = 48, r = this.rng(this.seed(a.symbol));
+    let price = a.price * (0.88 + r()*0.06);
+    const out = [];
+    for (let i=0;i<n;i++) {
+      const o = price;
+      const drift = (a.price - price) * 0.02;
+      const c = o + drift + (r()-0.5) * a.price * 0.022;
+      const h = Math.max(o,c) + r() * a.price * 0.011;
+      const l = Math.min(o,c) - r() * a.price * 0.011;
+      const vol = (0.4 + r()) ;
+      out.push({ o, h, l, c, vol });
+      price = c;
+    }
+    return out;
+  }
+
+  chartGeom(a) {
+    const cs = this.genCandles(a);
+    const n = cs.length, L=12, R=988, top=12, pBot=250, vTop=278, vBot=350;
+    let hi=-Infinity, lo=Infinity, mv=0;
+    cs.forEach(k => { hi=Math.max(hi,k.h); lo=Math.min(lo,k.l); mv=Math.max(mv,k.vol); });
+    const pad=(hi-lo)*0.06; hi+=pad; lo-=pad;
+    const step=(R-L)/n, bw=step*0.6;
+    const yP=p=>top+(1-(p-lo)/(hi-lo))*(pBot-top);
+    const up=this.upHex(), down=this.downHex();
+    const candles=[], vols=[];
+    cs.forEach((k,i)=>{
+      const cx=L+step*(i+0.5);
+      const col=k.c>=k.o?up:down;
+      const yo=yP(k.o), yc=yP(k.c);
+      candles.push({ cx:cx.toFixed(1), color:col,
+        wickTop:yP(k.h).toFixed(1), wickBot:yP(k.l).toFixed(1),
+        x:(cx-bw/2).toFixed(1), w:bw.toFixed(1),
+        y:Math.min(yo,yc).toFixed(1), h:Math.max(1.5,Math.abs(yo-yc)).toFixed(1) });
+      const vh=(k.vol/mv)*(vBot-vTop);
+      vols.push({ x:(cx-bw/2).toFixed(1), w:bw.toFixed(1), y:(vBot-vh).toFixed(1), h:vh.toFixed(1), color:col });
+    });
+    // MA20
+    const pts=[];
+    for (let i=0;i<n;i++){ if(i<19) continue; let s=0; for(let j=i-19;j<=i;j++) s+=cs[j].c; const cx=L+step*(i+0.5); pts.push(cx.toFixed(1)+','+yP(s/20).toFixed(1)); }
+    return { candles, vols, maPoints: pts.join(' ') };
+  }
+
+  equity() {
+    const r=this.rng(1337), n=120, L=6,R=994,top=14,bot=266;
+    let v=0; const vals=[];
+    for(let i=0;i<n;i++){ v+=(r()-0.40)*0.9; vals.push(v); }
+    const mn=Math.min(...vals), mx=Math.max(...vals);
+    const x=i=>L+(R-L)*i/(n-1);
+    const y=val=>top+(1-(val-mn)/(mx-mn))*(bot-top);
+    const line=vals.map((val,i)=>x(i).toFixed(1)+','+y(val).toFixed(1)).join(' ');
+    const area=`${L},${bot} `+line+` ${R},${bot}`;
+    return { eqLine:line, eqArea:area };
+  }
+
+  // ---------- command parser ----------
+  runCommand(raw) {
+    const text = raw.trim(); if (!text) return;
+    const t = text.toLowerCase();
+    const done = [];
+    let st = {};
+    const cur = (k) => st[k] !== undefined ? st[k] : this.state[k];
+
+    // theme presets
+    if (/資訊密集|密集|專業|terminal|bloomberg|交易員/.test(t)) { st.theme='dark'; done.push('切換為資訊密集深色介面'); }
+    else if (/留白|簡潔|極簡|簡約|minimal|清爽|清新/.test(t)) { st.theme='light'; done.push('切換為留白簡潔介面'); }
+    if (/深色|暗色|黑色|夜間|dark/.test(t)) { st.theme='dark'; if(!done.length) done.push('切換為深色'); }
+    if (/淺色|亮色|白色|明亮|日間|light/.test(t) && !/不要|別/.test(t)) { st.theme='light'; if(!done.length) done.push('切換為淺色'); }
+
+    // accent
+    const accents=[['blue','藍|blue'],['violet','紫|violet|purple'],['amber','琥珀|金黃|橙|橘|amber'],['teal','青|teal|藍綠'],['rose','玫瑰|桃紅|rose']];
+    for (const [a,re] of accents) { if (new RegExp('(主色|配色|強調|accent|主題色|換成?).{0,4}('+re+')|('+re+').{0,2}色系').test(t)) { st.accent=a; done.push('主色換為'+({blue:'藍',violet:'紫',amber:'琥珀',teal:'青',rose:'玫瑰'})[a]); break; } }
+
+    // font scale
+    if (/字.{0,3}大|放大|大一點|大字/.test(t)) { st.fontScale=1.15; done.push('字級放大'); }
+    if (/字.{0,3}小|縮小|小一點/.test(t)) { st.fontScale=0.9; done.push('字級縮小'); }
+
+    // view switch
+    if (/模擬交易|下單|買進|賣出|交易頁|去交易/.test(t)) { st.view='trade'; done.push('切換到模擬交易'); }
+    else if (/報告|回測|策略成果|績效|成果|報表/.test(t)) { st.view='report'; done.push('切換到策略報告'); }
+    else if (/看盤|盤面|自選|清單|行情|watch/.test(t)) { st.view='watch'; done.push('切換到看盤'); }
+
+    // columns
+    const syn=[['rsi',/rsi/],['macd',/macd/],['volume',/成交量|量能|成交張數/],['amount',/成交額|成交值|成交金額|金額/],['cap',/市值|市場價值|market\s?cap/],['pe',/本益比|市盈|pe\b|p\/e/],['changePct',/漲跌幅|幅度|百分比/],['change',/漲跌(?!幅)/],['price',/現價|股價|價格/]];
+    const remove=/移除|拿掉|隱藏|刪|去掉|不要|remove|hide|清掉/.test(t);
+    const add=/加|新增|顯示|增加|要|放上|帶上|show|add|附上/.test(t);
+    let cols=[...cur('cols')];
+    let touched=false;
+    for (const [key,re] of syn) {
+      if (re.test(t)) {
+        if (remove && !add) { if (cols.includes(key)) { cols=cols.filter(c=>c!==key); touched=true; done.push('移除「'+this.colLabel(key)+'」欄位'); } }
+        else { if (!cols.includes(key)) { cols.push(key); touched=true; done.push('加入「'+this.colLabel(key)+'」欄位'); } }
+      }
+    }
+    if (touched) st.cols=cols;
+
+    // reset
+    if (/重置|還原|預設|reset|回到原本/.test(t)) { st.theme='light'; st.accent='teal'; st.fontScale=1; st.cols=['symbol','name','price','change','changePct','volume']; done.length=0; done.push('已還原為預設介面'); }
+
+    const reply = done.length ? ('好的，已為你' + done.join('、') + '。') : '我還不太確定要怎麼調整。試試：「換深色資訊密集風」「加上 RSI 和市值欄位」「移除成交量」「切換到策略報告」。';
+    this.setState({ ...st, draft:'', messages:[...this.state.messages, { role:'user', text }, { role:'assistant', text: reply }] });
+  }
+  colLabel(key) { const c=this.masterCols().find(c=>c.key===key); return c?c.label.replace(/\(.*\)/,''):key; }
+
+  // ---------- handlers ----------
+  send() { this.runCommand(this.state.draft); }
+  onDraft(e) { this.setState({ draft: e.target.value }); }
+  onKey(e) { if (e.key === 'Enter') this.send(); }
+  chip(text) { this.setState({ draft: text }); this.runCommand(text); }
+  toggleCol(key) { const c=this.state.cols; this.setState({ cols: c.includes(key)? c.filter(x=>x!==key): [...c,key] }); }
+  selectAsset(sym) { this.setState({ selected: sym }); }
+  setView(v) { this.setState({ view: v }); }
+  setTheme(t) { this.setState({ theme: t }); }
+  setSide(s) { this.setState({ side: s }); }
+  setQty(q) { this.setState({ qty: Math.max(1, q) }); }
+  submitOrder() {
+    const a=this.asset(this.state.selected); const q=this.state.qty; const side=this.state.side;
+    const cost=Math.round(a.price*q);
+    const log=[{ side, name:a.name, symbol:a.symbol, qty:q, price:a.price, time:'剛剛' }, ...this.state.orderLog].slice(0,6);
+    this.setState({ orderLog: log, cash: this.state.cash + (side==='buy'? -cost: cost) });
+  }
+
+  // ---------- render ----------
+  renderVals() {
+    const s = this.state;
+    const accent = this.accentHex();
+    const segBtn = (active) => `padding:6px 13px; font-size:12.5px; border:none; border-radius:7px; cursor:pointer; font-family:inherit; background:${active?'var(--accent)':'transparent'}; color:${active?'#fff':'var(--muted)'}; font-weight:${active?'500':'400'};`;
+    const pill = (active) => `padding:5px 11px; font-size:11px; border-radius:999px; cursor:pointer; font-family:inherit; border:1px solid ${active?'var(--accent)':'var(--border)'}; background:${active?'var(--accent)':'transparent'}; color:${active?'#fff':'var(--muted)'};`;
+
+    const tabs = [['watch','看盤'],['trade','模擬交易'],['report','策略報告']].map(([k,l])=>({
+      label:l, style:segBtn(s.view===k), onClick:()=>this.setView(k)
+    }));
+    const themeBtns = [['light','留白'],['dark','資訊密集']].map(([k,l])=>({
+      label:l, style:segBtn(s.theme===k), onClick:()=>this.setTheme(k)
+    }));
+
+    const colChips = this.masterCols().map(c=>({
+      label:c.label.replace(/\(.*\)/,''), style:pill(s.cols.includes(c.key)), onClick:()=>this.toggleCol(c.key)
+    }));
+
+    // active ordered columns
+    const order = this.masterCols();
+    const active = order.filter(c => s.cols.includes(c.key));
+    const headerCells = active.map(c=>({
+      label:c.label, style:`flex:${c.flex}; text-align:${c.align}; font-size:11px; color:var(--muted); ${c.align==='right'?'':''}`
+    }));
+    const rowPad = 'padding:0 14px;';
+    const rows = this.assets().map(a=>{
+      const isSel = a.symbol===s.selected;
+      const cells = active.map(c=>{
+        const txt=this.cellText(a,c.key);
+        let color='var(--text)';
+        if (c.dir) { const base = c.key==='macd'? a.macd : (c.key==='change'? a.change : a.pct); color=this.dirColor(base); }
+        return { text:txt, style:`flex:${c.flex}; text-align:${c.align}; ${c.mono?'font-family:var(--mono);':''} color:${color}; font-size:var(--fs); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;` };
+      });
+      return { onClick:()=>this.selectAsset(a.symbol), cells,
+        style:`display:flex; align-items:center; ${rowPad} height:calc(var(--row) * 2 + 14px); border-bottom:1px solid var(--border); cursor:pointer; background:${isSel?'var(--panel2)':'transparent'}; box-shadow:${isSel?'inset 3px 0 0 var(--accent)':'none'};` };
+    });
+
+    const a = this.asset(s.selected);
+    const sel = {
+      name:a.name, symbol:a.symbol, market:a.market,
+      price:this.fmt(a.price, a.price<100?2:(a.price>=1000?0:1)),
+      changeTxt:(a.change>0?'+':'')+this.fmt(a.change, Math.abs(a.change)<100?2:0)+'　'+(a.pct>0?'+':'')+a.pct.toFixed(2)+'%',
+      changeStyle:`font-family:var(--mono); font-size:14px; font-weight:600; color:${this.dirColor(a.change)};`,
+      badges:[
+        {k:'RSI', v:a.rsi.toFixed(1)},
+        {k:'MACD', v:(a.macd>0?'+':'')+a.macd.toFixed(1)},
+        {k:'PE', v:a.pe?a.pe.toFixed(1):'—'},
+      ].map(b=>({ ...b, style:'display:flex; flex-direction:column; gap:2px; align-items:flex-end; padding:6px 10px; background:var(--panel2); border:1px solid var(--border); border-radius:8px; min-width:54px;' })),
+    };
+    const geom = this.chartGeom(a);
+
+    // trade
+    const sideBtns=[['buy','買進'],['sell','賣出']].map(([k,l])=>({
+      label:l, onClick:()=>this.setSide(k),
+      style:`flex:1; height:38px; border-radius:8px; cursor:pointer; font-family:inherit; font-weight:500; font-size:13px; border:1px solid ${s.side===k?'transparent':'var(--border)'}; background:${s.side===k?(k==='buy'?'var(--up)':'var(--down)'):'var(--panel2)'}; color:${s.side===k?'#fff':'var(--muted)'};`
+    }));
+    const estCost = 'NT$ ' + this.fmt(Math.round(a.price*s.qty));
+    const submitLabel = (s.side==='buy'?'送出買進':'送出賣出') + '（模擬）';
+    const submitStyle = `width:100%; height:44px; border:none; border-radius:10px; cursor:pointer; font-family:inherit; font-weight:600; font-size:14px; color:#fff; background:${s.side==='buy'?'var(--up)':'var(--down)'};`;
+    const positions = [
+      { sym:'2330', qty:10, avg:920 }, { sym:'AAPL', qty:8, avg:201 }, { sym:'NVDA', qty:15, avg:142 },
+    ].map(p=>{ const ast=this.asset(p.sym); const pnl=(ast.price-p.avg)/p.avg*100; return {
+      name:ast.name, qty:p.qty, avg:this.fmt(p.avg, p.avg<100?2:0), now:this.fmt(ast.price, ast.price<100?2:0),
+      pnl:(pnl>0?'+':'')+pnl.toFixed(1)+'%', pnlStyle:`flex:1; text-align:right; color:${this.dirColor(pnl)};` };
+    });
+    const orderLog = s.orderLog.map(o=>({
+      tag:o.side==='buy'?'買':'賣', name:o.name, detail:o.qty+' @ '+this.fmt(o.price, o.price<100?2:0), time:o.time,
+      tagStyle:`width:22px; height:22px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:6px; font-size:11px; font-weight:600; color:#fff; background:${o.side==='buy'?'var(--up)':'var(--down)'};`
+    }));
+
+    // report
+    const mkStat=(label,value,dir)=>({ label, value, valStyle:`font-family:var(--mono); font-size:18px; font-weight:600; color:${dir>0?'var(--up)':(dir<0?'var(--down)':'var(--text)')};` });
+    const stats=[ mkStat('總報酬','+23.8%',1), mkStat('年化','+19.2%',1), mkStat('勝率','58%',0), mkStat('最大回撤','−11.4%',-1), mkStat('夏普值','1.42',0), mkStat('交易次數','47',0) ];
+    const eq=this.equity();
+    const trades=[
+      ['台積電','多','948','1035','+9.2%',1],['輝達','多','151','178','+17.9%',1],['特斯拉','空','438','413','+5.7%',1],
+      ['聯發科','多','1422','1390','−2.3%',-1],['鴻海','多','205','212','+3.4%',1],
+    ].map(([name,dir,inP,outP,ret,d])=>({
+      name, dir, in:inP, out:outP, ret,
+      dirStyle:`padding:2px 8px; border-radius:5px; font-size:11px; background:var(--panel2); border:1px solid var(--border); color:${dir==='多'?'var(--up)':'var(--down)'};`,
+      retStyle:`flex:1; text-align:right; font-family:var(--mono); font-weight:600; color:${d>0?'var(--up)':'var(--down)'};`
+    }));
+
+    // messages
+    const messages = s.messages.map(m=>{
+      const user=m.role==='user';
+      return { text:m.text,
+        wrapStyle:`display:flex; justify-content:${user?'flex-end':'flex-start'}; animation:bubblein 0.25s ease;`,
+        style:`max-width:84%; padding:9px 12px; border-radius:13px; font-size:12.5px; line-height:1.55; ${user?'background:var(--accent); color:#fff; border-bottom-right-radius:4px;':'background:var(--panel2); border:1px solid var(--border); color:var(--text); border-bottom-left-radius:4px;'}` };
+    });
+    const chips = ['換深色資訊密集風','加上 RSI 欄位','加入市值與本益比','移除成交量','看策略報告'].map(c=>({
+      label:c, onClick:()=>this.chip(c)
+    }));
+
+    return {
+      rootVars: this.buildVars(),
+      isWatch: s.view==='watch', isTrade: s.view==='trade', isReport: s.view==='report',
+      tabs, themeBtns, colChips, headerCells, rows, sel,
+      candles: geom.candles, vols: geom.vols, maPoints: geom.maPoints, accentColor: accent,
+      sideBtns, estCost, submitLabel, submitStyle, positions, orderLog,
+      noOrders: s.orderLog.length===0, cash:'NT$ '+this.fmt(s.cash),
+      qty:String(s.qty), onQty:(e)=>this.setQty(parseInt(e.target.value)||1), qtyUp:()=>this.setQty(s.qty+1), qtyDown:()=>this.setQty(s.qty-1),
+      submitOrder:()=>this.submitOrder(),
+      stats, eqLine:eq.eqLine, eqArea:eq.eqArea, trades,
+      messages, chips,
+      draft: s.draft, onDraft:(e)=>this.onDraft(e), onKey:(e)=>this.onKey(e), send:()=>this.send(),
+    };
+  }
+}
+</script>
+</body>
+</html>

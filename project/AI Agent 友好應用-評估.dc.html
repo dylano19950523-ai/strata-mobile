@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #f5f3ee; }
+  * { box-sizing: border-box; }
+  .doc-frame { width: 100%; border-collapse: collapse; }
+  .doc-frame td { padding: 0; }
+  .pad-top, .pad-bottom { display: none; }
+  @page { size: letter; margin: 0; }
+  @media print {
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body { margin: 0; padding: 0; background: #fff; }
+    .doc { max-width: none !important; margin: 0 !important; padding: 0 0.7in !important; box-shadow: none !important; background: #fff !important; }
+    .pad-top, .pad-bottom { display: table-cell; height: 0.6in; }
+    h1, h2, h3, h4 { break-after: avoid; }
+    .keep, tr, figure, blockquote { break-inside: avoid; }
+    p, li { orphans: 3; widows: 3; }
+    .screen-only { display: none !important; }
+  }
+</style>
+</helmet>
+<main class="doc" style="box-sizing:border-box; max-width:8.5in; margin:0 auto; background:#f5f3ee; padding:64px clamp(24px,5vw,0.75in) 96px; font-family:'Noto Sans SC',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif; color:#1c1a17; line-height:1.62; font-weight:300;">
+  <table class="doc-frame" role="presentation">
+    <thead><tr><td class="pad-top"></td></tr></thead>
+    <tbody><tr><td>
+
+      <div style="display:flex; align-items:baseline; gap:12px; font-family:'Noto Sans SC',sans-serif; font-size:11px; letter-spacing:0.18em; text-transform:uppercase; color:#9a7b3f; font-weight:500; margin-bottom:18px;">
+        <span>產品評估</span>
+        <span style="flex:1; height:1px; background:#d8d2c4;"></span>
+        <span style="color:#8a8579;">2026 · 一頁分析</span>
+      </div>
+
+      <h1 style="font-family:'Noto Serif SC',serif; font-weight:700; font-size:34px; line-height:1.2; letter-spacing:-0.01em; margin:0 0 14px; text-wrap:balance;">AI Agent 友好應用<br>競品分析與規格評估</h1>
+      <p style="font-size:15px; color:#54504a; margin:0 0 28px; max-width:60ch;">主題：讓行動 app 變得「AI agent 友好」——使 agent 能操作 app、並由用戶綁定自有 AI 訂閱／API key，進而讓 agent 客製化顯示欄位、圖表、UI 風格，甚至匯入自設計的介面。目標用戶：<strong style="font-weight:500;">一般消費者</strong>。</p>
+
+      <!-- TL;DR -->
+      <div class="keep" style="border:1px solid #1c1a17; padding:22px 24px; margin:0 0 34px;">
+        <div style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:13px; letter-spacing:0.04em; margin-bottom:10px;">核心結論</div>
+        <ul style="margin:0; padding-left:18px; font-size:14px; color:#33302b;">
+          <li style="margin-bottom:7px;"><strong style="font-weight:500;">「跨 app 通用層」對一般消費者不可行</strong>——受 iOS/Android OS 沙箱與商店政策限制。務實路線是<strong style="font-weight:500;">單一 app 自我 agent 化</strong>。</li>
+          <li style="margin-bottom:7px;"><strong style="font-weight:500;">「讓 agent 跑 python/bash」風險過高</strong>——業界主流刻意避開執行 LLM 生成程式碼，改用宣告式 UI 協定。建議放棄或嚴格沙箱化。</li>
+          <li style="margin-bottom:7px;"><strong style="font-weight:500;">BYOK（綁自有 key／訂閱）已是 commodity</strong>——可做為功能，但不能當差異化賣點。</li>
+          <li style="margin-bottom:0;"><strong style="font-weight:500;">真正的機會在「Agent 客製化 UI」</strong>——但 A2UI、AG-UI、CopilotKit 等已在競逐。差異化須來自<strong style="font-weight:500;">垂直場景 + 消費者體驗</strong>，而非協定本身。</li>
+        </ul>
+      </div>
+
+      <!-- Section 1 -->
+      <h2 style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:20px; margin:0 0 6px; padding-top:4px;">1 · 構想拆解：三個獨立的層</h2>
+      <p style="font-size:14px; color:#54504a; margin:0 0 16px;">原始構想其實混合了三件難度與成熟度都不同的事，必須分開評估。</p>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:34px;">
+        <div class="keep" style="background:#ece8df; padding:16px 16px 18px;">
+          <div style="font-size:11px; color:#9a7b3f; font-weight:500; letter-spacing:0.1em; margin-bottom:8px;">第一層</div>
+          <div style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:15px; margin-bottom:6px;">Agent 操作 app</div>
+          <p style="font-size:12.5px; color:#54504a; margin:0; line-height:1.55;">讓 agent 真正「動手」操作介面。受 OS 權限限制最深的一層。</p>
+        </div>
+        <div class="keep" style="background:#ece8df; padding:16px 16px 18px;">
+          <div style="font-size:11px; color:#9a7b3f; font-weight:500; letter-spacing:0.1em; margin-bottom:8px;">第二層</div>
+          <div style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:15px; margin-bottom:6px;">BYOK 接入</div>
+          <p style="font-size:12.5px; color:#54504a; margin:0; line-height:1.55;">app 內建 agent，用戶綁自有訂閱或 API key。技術成熟、已普及。</p>
+        </div>
+        <div class="keep" style="background:#1c1a17; color:#f5f3ee; padding:16px 16px 18px;">
+          <div style="font-size:11px; color:#caa45c; font-weight:500; letter-spacing:0.1em; margin-bottom:8px;">第三層</div>
+          <div style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:15px; margin-bottom:6px;">Agent 客製化 UI</div>
+          <p style="font-size:12.5px; margin:0; line-height:1.55; color:#cbc6ba;">agent 生成欄位／圖表／風格，甚至匯入自設計介面。最大機會點。</p>
+        </div>
+      </div>
+
+      <!-- Section 2 -->
+      <h2 style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:20px; margin:0 0 12px;">2 · 競品掃描：你不是第一個</h2>
+      <table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:10px;">
+        <thead>
+          <tr style="border-bottom:1.5px solid #1c1a17; text-align:left;">
+            <th style="padding:8px 10px 8px 0; font-weight:500; font-family:'Noto Serif SC',serif;">方案</th>
+            <th style="padding:8px 10px; font-weight:500; font-family:'Noto Serif SC',serif;">對應層</th>
+            <th style="padding:8px 0 8px 10px; font-weight:500; font-family:'Noto Serif SC',serif;">定位與重疊</th>
+          </tr>
+        </thead>
+        <tbody style="color:#33302b;">
+          <tr style="border-bottom:1px solid #ddd7ca;"><td style="padding:9px 10px 9px 0; font-weight:500;">A2UI（Google）</td><td style="padding:9px 10px; color:#9a7b3f;">第三層</td><td style="padding:9px 0 9px 10px;">開源宣告式協定，agent 跨平台生成原生 UI，<strong style="font-weight:500;">不執行任意程式碼</strong>。最接近你的第三層。</td></tr>
+          <tr style="border-bottom:1px solid #ddd7ca;"><td style="padding:9px 10px 9px 0; font-weight:500;">AG-UI / CopilotKit</td><td style="padding:9px 10px; color:#9a7b3f;">第三層</td><td style="padding:9px 0 9px 10px;">前端 building blocks 與事件協定，已被 Google、AWS、微軟、LangChain 採用。面向開發者。</td></tr>
+          <tr style="border-bottom:1px solid #ddd7ca;"><td style="padding:9px 10px 9px 0; font-weight:500;">Vercel AI SDK / Tambo</td><td style="padding:9px 10px; color:#9a7b3f;">第三層</td><td style="padding:9px 0 9px 10px;">Generative UI：agent 回傳互動元件而非純文字（直接畫出圖表）。</td></tr>
+          <tr style="border-bottom:1px solid #ddd7ca;"><td style="padding:9px 10px 9px 0; font-weight:500;">JetBrains AI · VS Code</td><td style="padding:9px 10px; color:#9a7b3f;">第二層</td><td style="padding:9px 0 9px 10px;">BYOK 已是標配，用戶帶自有 key 即可用上百個模型。第二層無差異化空間。</td></tr>
+          <tr style="border-bottom:1px solid #ddd7ca;"><td style="padding:9px 10px 9px 0; font-weight:500;">Dyad / Gumloop</td><td style="padding:9px 10px; color:#9a7b3f;">第二層</td><td style="padding:9px 0 9px 10px;">BYOK + agent 模式 + MCP 整合，主打省下平台訂閱抽成。</td></tr>
+          <tr><td style="padding:9px 10px 9px 0; font-weight:500;">UI-TARS（computer use）</td><td style="padding:9px 10px; color:#9a7b3f;">第一層</td><td style="padding:9px 0 9px 10px;">截圖 + VLM 操作 GUI，最接近「agent 動手操作 app」，但仍是外部代操、非 app 開放權限。</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:12px; color:#8a8579; margin:0 0 32px; font-style:italic;">趨勢佐證：Gartner 預估到 2026 年底，40% 的企業應用將整合任務型 AI agent（2025 年還不到 5%）。Generative UI 是 2026 年最熱的方向之一。</p>
+
+      <!-- Section 3 -->
+      <h2 style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:20px; margin:0 0 12px;">3 · OS 限制：跨 app 通用層可行嗎？</h2>
+      <div class="keep" style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
+        <div style="border-left:3px solid #b04a3a; padding:4px 0 4px 14px;">
+          <div style="font-weight:500; font-size:14px; margin-bottom:4px;">iOS</div>
+          <p style="font-size:12.5px; color:#54504a; margin:0; line-height:1.55;">沙箱嚴格，第三方無法跨 app 自動化。唯一合規入口是 App Intents / Shortcuts，且需每個 app 自願開放。越獄不能當消費級方案。</p>
+        </div>
+        <div style="border-left:3px solid #b04a3a; padding:4px 0 4px 14px;">
+          <div style="font-weight:500; font-size:14px; margin-bottom:4px;">Android</div>
+          <p style="font-size:12.5px; color:#54504a; margin:0; line-height:1.55;">Accessibility Service 技術上可跨 app 讀取/操作，但 Google Play 政策已大幅收緊（防詐騙），濫用會被下架。</p>
+        </div>
+      </div>
+      <div class="keep" style="background:#1c1a17; color:#f5f3ee; padding:18px 22px; margin-bottom:34px;">
+        <span style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:15px; color:#caa45c;">裁決 → </span>
+        <span style="font-size:14px;">通用層注定「半殘 + 政策風險」，不適合一般消費者產品。<strong style="font-weight:500; color:#fff;">採單一 app 自我 agent 化路線</strong>：由 app 自願內建 agent，繞過 OS 限制——但代價是放棄「任意 agent 操作任意 app」的願景，改為「我的 app 自己變聰明」。</span>
+      </div>
+
+      <!-- Section 4 -->
+      <h2 style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:20px; margin:0 0 12px;">4 · 規格逐項評估</h2>
+      <div style="display:grid; gap:10px; margin-bottom:34px;">
+        <div class="keep" style="display:flex; gap:14px; align-items:flex-start; padding:14px 16px; background:#ece8df;">
+          <span style="flex:none; width:64px; font-size:11px; font-weight:700; letter-spacing:0.05em; color:#b04a3a; padding-top:2px;">放棄</span>
+          <div><div style="font-weight:500; font-size:14px; margin-bottom:3px;">Agent 輸入 python / bash 操作</div><p style="font-size:12.5px; color:#54504a; margin:0;">執行 LLM 生成程式碼是整個構想風險最高處，企業安全審查會直接擋掉。若保留，須嚴格沙箱化並限縮為宣告式指令。</p></div>
+        </div>
+        <div class="keep" style="display:flex; gap:14px; align-items:flex-start; padding:14px 16px; background:#ece8df;">
+          <span style="flex:none; width:64px; font-size:11px; font-weight:700; letter-spacing:0.05em; color:#9a7b3f; padding-top:2px;">保留</span>
+          <div><div style="font-weight:500; font-size:14px; margin-bottom:3px;">BYOK：綁自有訂閱 / API key</div><p style="font-size:12.5px; color:#54504a; margin:0;">做為功能合理且用戶買單，但已是 commodity，不能當賣點。建議內建幾個預設模型 + 進階用戶 BYOK。</p></div>
+        </div>
+        <div class="keep" style="display:flex; gap:14px; align-items:flex-start; padding:14px 16px; background:#1c1a17; color:#f5f3ee;">
+          <span style="flex:none; width:64px; font-size:11px; font-weight:700; letter-spacing:0.05em; color:#caa45c; padding-top:2px;">聚焦</span>
+          <div><div style="font-weight:500; font-size:14px; margin-bottom:3px;">Agent 客製化 UI（欄位 / 圖表 / 風格 / 匯入自設計）</div><p style="font-size:12.5px; color:#cbc6ba; margin:0;">真正的機會。建議走「宣告式 + 受控元件目錄」而非任意 HTML，兼顧安全與一致性。差異化來自垂直場景與消費者體驗。</p></div>
+        </div>
+      </div>
+
+      <!-- Section 5 -->
+      <h2 style="font-family:'Noto Serif SC',serif; font-weight:600; font-size:20px; margin:0 0 12px;">5 · 建議定位與下一步</h2>
+      <ol style="margin:0 0 30px; padding-left:20px; font-size:14px; color:#33302b;">
+        <li style="margin-bottom:8px;"><strong style="font-weight:500;">選一個垂直場景試點</strong>（如個人理財、健康、生產力工具），別一開始就做通用平台。</li>
+        <li style="margin-bottom:8px;"><strong style="font-weight:500;">第三層做成 MVP</strong>：讓 agent 在受控元件目錄內重排欄位、切換圖表、調整風格——這是消費者「哇」的瞬間。</li>
+        <li style="margin-bottom:8px;"><strong style="font-weight:500;">安全優先</strong>：宣告式渲染，不開放任意程式碼執行。</li>
+        <li style="margin-bottom:0;"><strong style="font-weight:500;">差異化命題</strong>：在「面向一般消費者、單一垂直場景、UI 由 agent 個人化」這個交集裡——目前競品多半面向開發者，這是你的空檔。</li>
+      </ol>
+
+      <div style="border-top:1px solid #d8d2c4; padding-top:14px; font-size:10.5px; color:#9a958a; line-height:1.6;">
+        資料來源（2025–2026）：Google Developers Blog / a2ui.org（A2UI）、CopilotKit Generative UI、Fastio《UI Frameworks for AI Agents》、Fuselab《Agent UX 2026》（Gartner 數據）、JetBrains & VS Code BYOK 文件、Dyad、Gumloop。本文為產品策略評估，非法律或安全意見。
+      </div>
+
+    </td></tr></tbody>
+    <tfoot><tr><td class="pad-bottom"></td></tr></tfoot>
+  </table>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:816,&quot;height&quot;:1056}}"></script>
+</body>
+</html>
