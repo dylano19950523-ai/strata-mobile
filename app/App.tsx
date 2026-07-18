@@ -10,8 +10,9 @@ import { useFonts } from 'expo-font'
 import { FONT_MAP } from './src/fonts'
 import { buildTheme, type ThemeName } from './src/theme'
 import { INITIAL_STATE, type AppState, type Side, type ViewName } from './src/state'
-import { assetBySymbol, type ColKey } from './src/data'
+import { type ColKey } from './src/data'
 import { runCommand } from './src/command'
+import { applyOrder, validateOrder } from './src/order'
 
 import Header from './src/components/Header'
 import WatchView from './src/components/WatchView'
@@ -45,13 +46,9 @@ function Phone() {
 
   const submitOrder = () =>
     setState((s) => {
-      const a = assetBySymbol(s.selected)
-      const cost = Math.round(a.price * s.qty)
-      const log = [
-        { side: s.side, name: a.name, symbol: a.symbol, qty: s.qty, price: a.price, time: '剛剛' },
-        ...s.orderLog,
-      ].slice(0, 6)
-      return { ...s, orderLog: log, cash: s.cash + (s.side === 'buy' ? -cost : cost) }
+      const res = applyOrder(s, Date.now())
+      if ('error' in res) return s // button is disabled; belt and suspenders
+      return { ...s, ...res.patch }
     })
 
   // Apply a natural-language command: patch the UI + append the exchange.
@@ -77,6 +74,8 @@ function Phone() {
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 96 + insets.bottom }}
         showsVerticalScrollIndicator={false}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
       >
         {state.view === 'watch' && (
           <WatchView
@@ -94,6 +93,8 @@ function Phone() {
             side={state.side}
             qty={state.qty}
             orderLog={state.orderLog}
+            positions={state.positions}
+            orderError={validateOrder(state)}
             cash={state.cash}
             onSetSide={setSide}
             onQty={setQty}

@@ -1,18 +1,14 @@
+import { useEffect, useState } from 'react'
 import { View, Text, Pressable, TextInput, StyleSheet } from 'react-native'
 import { assetBySymbol, priceStr, fmt } from '../data'
+import { formatRelative } from '../time'
 import { cardShadow, dirColor, type Theme } from '../theme'
 import { sans, mono } from '../fonts'
-import type { OrderLogEntry, Side } from '../state'
+import type { OrderLogEntry, Position, Side } from '../state'
 
 const SIDE_BTNS: [Side, string][] = [
   ['buy', '買進'],
   ['sell', '賣出'],
-]
-
-const POSITION_DEFS = [
-  { sym: '2330', qty: 10, avg: 920 },
-  { sym: 'AAPL', qty: 8, avg: 201 },
-  { sym: 'NVDA', qty: 15, avg: 142 },
 ]
 
 // 交易 — buy/sell order ticket (side toggle, qty stepper, estimated cost,
@@ -23,6 +19,8 @@ export default function TradeView({
   side,
   qty,
   orderLog,
+  positions,
+  orderError,
   cash,
   onSetSide,
   onQty,
@@ -33,6 +31,8 @@ export default function TradeView({
   side: Side
   qty: number
   orderLog: OrderLogEntry[]
+  positions: Record<string, Position>
+  orderError: string | null
   cash: number
   onSetSide: (s: Side) => void
   onQty: (q: number) => void
@@ -41,6 +41,16 @@ export default function TradeView({
   const a = assetBySymbol(selected)
   const estCost = 'NT$ ' + fmt(Math.round(a.price * qty))
   const stepBtn = { borderColor: t.border, backgroundColor: t.panel2 }
+
+  // While editing, the field may be empty/partial; the numeric qty commits on
+  // blur. Stepper changes to `qty` re-sync the draft.
+  const [qtyText, setQtyText] = useState(String(qty))
+  useEffect(() => setQtyText(String(qty)), [qty])
+  const commitQty = () => {
+    const q = Math.max(1, parseInt(qtyText, 10) || 1)
+    setQtyText(String(q))
+    onQty(q)
+  }
 
   return (
     <View>
@@ -90,8 +100,10 @@ export default function TradeView({
             <Text style={{ color: t.text, fontSize: 22 }}>−</Text>
           </Pressable>
           <TextInput
-            value={String(qty)}
-            onChangeText={(v) => onQty(Math.max(1, parseInt(v.replace(/[^0-9]/g, ''), 10) || 1))}
+            testID="qty-input"
+            value={qtyText}
+            onChangeText={(v) => setQtyText(v.replace(/[^0-9]/g, ''))}
+            onEndEditing={commitQty}
             keyboardType="number-pad"
             style={[
               styles.qtyInput,
@@ -110,12 +122,30 @@ export default function TradeView({
 
         <Pressable
           onPress={onSubmit}
-          style={[styles.submit, { backgroundColor: side === 'buy' ? t.up : t.down }]}
+          disabled={!!orderError}
+          style={[
+            styles.submit,
+            { backgroundColor: side === 'buy' ? t.up : t.down, opacity: orderError ? 0.4 : 1 },
+          ]}
         >
           <Text style={{ fontFamily: sans(600), fontSize: 15, color: '#fff' }}>
             {(side === 'buy' ? '送出買進' : '送出賣出') + '（模擬）'}
           </Text>
         </Pressable>
+
+        {orderError && (
+          <Text
+            style={{
+              marginTop: 9,
+              fontSize: 12,
+              textAlign: 'center',
+              color: t.up,
+              fontFamily: sans(400),
+            }}
+          >
+            {orderError}
+          </Text>
+        )}
 
         <View style={styles.cashRow}>
           <Text style={{ color: t.muted, fontSize: 12, fontFamily: sans(400) }}>可用資金</Text>
@@ -125,30 +155,36 @@ export default function TradeView({
         </View>
       </View>
 
-      {/* holdings */}
+      {/* holdings — live from AppState.positions; orders update them */}
       <Panel t={t} title="持倉">
-        {POSITION_DEFS.map((p) => {
-          const ast = assetBySymbol(p.sym)
-          const pnl = ((ast.price - p.avg) / p.avg) * 100
-          return (
-            <View key={p.sym} style={[styles.listRow, { borderBottomColor: t.border }]}>
-              <View>
-                <Text style={{ fontFamily: sans(500), fontSize: 14, color: t.text }}>{ast.name}</Text>
-                <Text style={{ fontFamily: mono(400), fontSize: 11, color: t.muted }}>
-                  {p.qty} 股 · 均 {priceStr(p.avg)}
-                </Text>
+        {Object.keys(positions).length === 0 ? (
+          <Text style={{ padding: 20, fontSize: 12.5, color: t.muted, textAlign: 'center' }}>
+            目前無持倉
+          </Text>
+        ) : (
+          Object.entries(positions).map(([sym, p]) => {
+            const ast = assetBySymbol(sym)
+            const pnl = ((ast.price - p.avgPrice) / p.avgPrice) * 100
+            return (
+              <View key={sym} style={[styles.listRow, { borderBottomColor: t.border }]}>
+                <View>
+                  <Text style={{ fontFamily: sans(500), fontSize: 14, color: t.text }}>{ast.name}</Text>
+                  <Text style={{ fontFamily: mono(400), fontSize: 11, color: t.muted }}>
+                    {p.qty} 股 · 均 {priceStr(p.avgPrice)}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={{ fontFamily: mono(400), fontSize: 14, color: t.text }}>
+                    {priceStr(ast.price)}
+                  </Text>
+                  <Text style={{ fontFamily: mono(600), fontSize: 12, color: dirColor(t, pnl) }}>
+                    {(pnl > 0 ? '+' : '') + pnl.toFixed(1) + '%'}
+                  </Text>
+                </View>
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontFamily: mono(400), fontSize: 14, color: t.text }}>
-                  {priceStr(ast.price)}
-                </Text>
-                <Text style={{ fontFamily: mono(600), fontSize: 12, color: dirColor(t, pnl) }}>
-                  {(pnl > 0 ? '+' : '') + pnl.toFixed(1) + '%'}
-                </Text>
-              </View>
-            </View>
-          )
-        })}
+            )
+          })
+        )}
       </Panel>
 
       {/* order log */}
@@ -173,7 +209,9 @@ export default function TradeView({
                   {o.qty} 股 @ {priceStr(o.price)}
                 </Text>
               </View>
-              <Text style={{ color: t.muted, fontSize: 11, fontFamily: sans(400) }}>{o.time}</Text>
+              <Text style={{ color: t.muted, fontSize: 11, fontFamily: sans(400) }}>
+                {formatRelative(o.ts, Date.now())}
+              </Text>
             </View>
           ))
         )}

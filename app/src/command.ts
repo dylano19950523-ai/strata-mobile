@@ -99,7 +99,8 @@ export function runCommand(state: AppState, raw: string): CommandResult | null {
     ['price', /現價|股價|價格/],
   ]
   const remove = /移除|拿掉|隱藏|刪|去掉|不要|remove|hide|清掉/.test(t)
-  const add = /加|新增|顯示|增加|要|放上|帶上|show|add|附上/.test(t)
+  // strip 「不要」 first so its 「要」 doesn't read as an add intent
+  const add = /加|新增|顯示|增加|要|放上|帶上|show|add|附上/.test(t.replace(/不要/g, ''))
   let cols = [...cur('cols')]
   let touched = false
   for (const [key, re] of syn) {

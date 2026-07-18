@@ -68,7 +68,7 @@ export function colLabel(key: ColKey): string {
 // ---- formatting helpers (ported from fmt / priceStr / cellText) ----
 
 export function fmt(n: number, dp = 0): string {
-  if (n === 0 || n === undefined || n === null) return '—'
+  if (n === undefined || n === null) return '—'
   return Number(n).toLocaleString('en-US', {
     minimumFractionDigits: dp,
     maximumFractionDigits: dp,

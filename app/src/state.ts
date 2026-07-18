@@ -12,12 +12,17 @@ export interface OrderLogEntry {
   symbol: string
   qty: number
   price: number
-  time: string
+  ts: number // epoch ms; rendered via formatRelative()
 }
 
 export interface ChatMessage {
   role: 'user' | 'assistant'
   text: string
+}
+
+export interface Position {
+  qty: number
+  avgPrice: number
 }
 
 export interface AppState {
@@ -31,6 +36,7 @@ export interface AppState {
   side: Side
   qty: number
   orderLog: OrderLogEntry[]
+  positions: Record<string, Position>
   cash: number
   aiOpen: boolean
   messages: ChatMessage[]
@@ -47,6 +53,12 @@ export const INITIAL_STATE: AppState = {
   side: 'buy',
   qty: 1,
   orderLog: [],
+  // seed holdings (formerly hard-coded in TradeView); orders update these
+  positions: {
+    '2330': { qty: 10, avgPrice: 920 },
+    AAPL: { qty: 8, avgPrice: 201 },
+    NVDA: { qty: 15, avgPrice: 142 },
+  },
   cash: 1000000,
   aiOpen: false,
   messages: [

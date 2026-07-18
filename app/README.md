@@ -16,6 +16,8 @@ bezel.
   rows under each card.
 - **交易 (Trade)** — simulated buy/sell ticket (side toggle, quantity stepper,
   estimated cost, submit), live cash balance, holdings with P&L, and an order log.
+  Orders update holdings (weighted-average cost); no shorting, no negative cash —
+  invalid orders disable the submit button with a reason.
 - **報告 (Report)** — performance stat grid, equity curve, and trade detail.
 - **介面助理 (AI assistant)** — a bottom sheet where typed commands live-reshape the
   whole UI. Try: 「換深色資訊密集風」「加上市值與本益比」「移除 RSI」「切換到策略報告」,
@@ -36,7 +38,8 @@ npm run android
 npm run web
 ```
 
-`npm run typecheck` runs `tsc --noEmit`.
+`npm run typecheck` runs `tsc --noEmit`. `npm test` runs the Jest unit tests
+(`src/__tests__/` — command parser, formatting helpers, chart geometry).
 
 ## Architecture
 
@@ -52,6 +55,8 @@ app/
     ├── fonts.ts            # font registration + weight→family helpers
     ├── chart.ts            # deterministic candle / MA / volume / equity geometry
     ├── command.ts          # runCommand(): pure NL-command → state patch + reply
+    ├── order.ts            # validateOrder()/applyOrder(): pure order engine
+    ├── time.ts             # formatRelative(): order-log timestamps
     └── components/
         ├── Header.tsx      CandleChart.tsx  EquityChart.tsx
         ├── WatchView.tsx   TradeView.tsx    ReportView.tsx
