@@ -1,0 +1,11 @@
+// Relative-time display for the order log. Pure: `now` is a parameter so
+// tests need no fake clock.
+
+export function formatRelative(ts: number, now: number): string {
+  const sec = Math.max(0, Math.floor((now - ts) / 1000))
+  if (sec < 60) return '剛剛'
+  if (sec < 3600) return Math.floor(sec / 60) + ' 分前'
+  const d = new Date(ts)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return pad(d.getHours()) + ':' + pad(d.getMinutes())
+}
