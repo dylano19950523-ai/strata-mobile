@@ -32,6 +32,16 @@ export function assetBySymbol(sym: string): Asset {
   return ASSETS.find((a) => a.symbol === sym) || ASSETS[0]
 }
 
+// Fixed demo rate until a live quotes feed supplies the real one. Only US stocks
+// are quoted in USD; the crypto prices are already TWD.
+export const USD_TWD = 32
+
+export const isUsd = (a: Asset): boolean => a.market === '美股'
+
+export function fxRate(a: Asset): number {
+  return isUsd(a) ? USD_TWD : 1
+}
+
 export type ColKey =
   | 'price'
   | 'change'
@@ -77,6 +87,11 @@ export function fmt(n: number, dp = 0): string {
 
 export function priceStr(p: number): string {
   return fmt(p, p < 100 ? 2 : p >= 1000 ? 0 : 1)
+}
+
+// a price labelled with its currency when that isn't TWD
+export function quoteStr(a: Asset, p: number): string {
+  return (isUsd(a) ? 'US$ ' : '') + priceStr(p)
 }
 
 export function cellText(a: Asset, key: ColKey): string {

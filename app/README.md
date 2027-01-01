@@ -18,7 +18,9 @@ bezel.
   estimated cost, submit), live cash balance, holdings with P&L, and an order log.
   Orders update holdings (weighted-average cost); no shorting, no negative cash —
   invalid orders disable the submit button with a reason.
-- **報告 (Report)** — performance stat grid, equity curve, and trade detail.
+- **報告 (Report)** — computed from your own simulated orders: total / realized /
+  unrealized P&L, win rate, a cumulative realized P&L curve, and closed trades. US stocks
+  convert to TWD at a fixed demo rate (`USD_TWD` in `src/data.ts`).
 - **介面助理 (AI assistant)** — a bottom sheet where typed commands live-reshape the
   whole UI. Try: 「換深色資訊密集風」「加上市值與本益比」「移除 RSI」「切換到策略報告」,
   or tap a quick chip. (Keyword parser — see [Roadmap](#roadmap) for wiring a real LLM.)
@@ -60,6 +62,7 @@ app/
     ├── chart.ts            # deterministic candle / MA / volume / equity geometry
     ├── command.ts          # runCommand(): pure NL-command → state patch + reply
     ├── order.ts            # validateOrder()/applyOrder(): pure order engine
+    ├── report.ts           # buildReport(): replays orders into P&L, win rate, curve
     ├── time.ts             # formatRelative(): order-log timestamps
     ├── persist.ts          # save/restore the durable state slice (AsyncStorage)
     └── components/
@@ -92,7 +95,8 @@ To re-subset the serif fonts after adding new heading glyphs, use `pyftsubset`
 
 - Wire 介面助理 to a real LLM so free-form sentences (not just keywords) drive the UI.
   Keep the existing `runCommand` output shape (`{ patch, reply }`) as the tool contract.
-- Replace illustrative data with a live quotes feed.
+- Replace illustrative data with a live quotes feed, including the USD/TWD rate. Daily
+  prices would also allow a real equity curve, annualised return, drawdown and Sharpe.
 - **Future (not started):** integrate InvestAgent as a read-only data source — real
   holdings on 看盤 and real reports on 報告, via a JSON API. 交易 stays simulated.
   See `docs/software-documentation.md` §8.

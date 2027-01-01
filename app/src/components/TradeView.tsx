@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { View, Text, Pressable, TextInput, StyleSheet } from 'react-native'
-import { assetBySymbol, priceStr, fmt } from '../data'
+import { assetBySymbol, fmt, isUsd, quoteStr, USD_TWD } from '../data'
+import { orderCost } from '../order'
 import { formatRelative } from '../time'
 import { cardShadow, dirColor, type Theme } from '../theme'
 import { sans, mono } from '../fonts'
@@ -41,7 +42,7 @@ export default function TradeView({
   onSubmit: () => void
 }) {
   const a = assetBySymbol(selected)
-  const estCost = 'NT$ ' + fmt(Math.round(a.price * qty))
+  const estCost = 'NT$ ' + fmt(orderCost(a, qty))
   const stepBtn = { borderColor: t.border, backgroundColor: t.panel2 }
 
   // While editing, the field may be empty/partial; the numeric qty commits on
@@ -90,7 +91,7 @@ export default function TradeView({
         >
           <Text style={{ fontFamily: sans(500), fontSize: 15, color: t.text }}>{a.name}</Text>
           <Text style={{ fontFamily: mono(400), fontSize: 14, color: t.text }}>
-            {priceStr(a.price)}
+            {quoteStr(a, a.price)}
           </Text>
         </View>
 
@@ -118,7 +119,9 @@ export default function TradeView({
         </View>
 
         <View style={[styles.estRow, { borderTopColor: t.border }]}>
-          <Text style={{ color: t.muted, fontSize: 13, fontFamily: sans(400) }}>預估金額</Text>
+          <Text style={{ color: t.muted, fontSize: 13, fontFamily: sans(400) }}>
+            {'預估金額' + (isUsd(a) ? `（示範匯率 ${USD_TWD}）` : '')}
+          </Text>
           <Text style={{ fontFamily: mono(600), fontSize: 13, color: t.text }}>{estCost}</Text>
         </View>
 
@@ -172,12 +175,12 @@ export default function TradeView({
                 <View>
                   <Text style={{ fontFamily: sans(500), fontSize: 14, color: t.text }}>{ast.name}</Text>
                   <Text style={{ fontFamily: mono(400), fontSize: 11, color: t.muted }}>
-                    {p.qty} 股 · 均 {priceStr(p.avgPrice)}
+                    {p.qty} 股 · 均 {quoteStr(ast, p.avgPrice)}
                   </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={{ fontFamily: mono(400), fontSize: 14, color: t.text }}>
-                    {priceStr(ast.price)}
+                    {quoteStr(ast, ast.price)}
                   </Text>
                   <Text style={{ fontFamily: mono(600), fontSize: 12, color: dirColor(t, pnl) }}>
                     {(pnl > 0 ? '+' : '') + pnl.toFixed(1) + '%'}
@@ -208,7 +211,7 @@ export default function TradeView({
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: sans(500), fontSize: 13, color: t.text }}>{o.name}</Text>
                 <Text style={{ fontFamily: mono(400), fontSize: 11, color: t.muted }}>
-                  {o.qty} 股 @ {priceStr(o.price)}
+                  {o.qty} 股 @ {quoteStr(assetBySymbol(o.symbol), o.price)}
                 </Text>
               </View>
               <Text style={{ color: t.muted, fontSize: 11, fontFamily: sans(400) }}>

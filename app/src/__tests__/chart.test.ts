@@ -48,14 +48,14 @@ describe('chartGeom', () => {
 })
 
 describe('equity', () => {
-  test('is deterministic (fixed seed)', () => {
-    expect(equity()).toEqual(equity())
+  test('plots the values and fills to the zero line', () => {
+    expect(equity([0, 10, -10])).toEqual({
+      eqLine: '6.0,140.0 500.0,12.0 994.0,268.0',
+      eqArea: '6,140.0 6.0,140.0 500.0,12.0 994.0,268.0 994,140.0',
+    })
   })
 
-  test('area polygon closes down to the baseline on both ends', () => {
-    const { eqLine, eqArea } = equity()
-    expect(eqArea.startsWith('6,268 ')).toBe(true)
-    expect(eqArea.endsWith(' 994,268')).toBe(true)
-    expect(eqArea).toContain(eqLine)
+  test('an all-zero curve is a flat line, not NaN', () => {
+    expect(equity([0, 0]).eqLine).toBe('6.0,140.0 994.0,140.0')
   })
 })

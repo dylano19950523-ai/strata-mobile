@@ -1,58 +1,71 @@
 import { View, Text, StyleSheet } from 'react-native'
 import EquityChart from './EquityChart'
 import { equity } from '../chart'
-import { cardShadow, type Theme } from '../theme'
+import { assetBySymbol, fmt, quoteStr } from '../data'
+import { buildReport } from '../report'
+import { formatRelative } from '../time'
+import { cardShadow, dirColor, type Theme } from '../theme'
 import { serif, sans, mono } from '../fonts'
+import type { OrderLogEntry, Position } from '../state'
 
-type Dir = 1 | 0 | -1
+const RECENT_TRADES = 20
 
-const STATS: { label: string; value: string; dir: Dir }[] = [
-  { label: '總報酬', value: '+23.8%', dir: 1 },
-  { label: '年化', value: '+19.2%', dir: 1 },
-  { label: '勝率', value: '58%', dir: 0 },
-  { label: '最大回撤', value: '−11.4%', dir: -1 },
-  { label: '夏普值', value: '1.42', dir: 0 },
-  { label: '交易次數', value: '47', dir: 0 },
-]
+const sign = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '')
+const money = (n: number) => sign(n) + fmt(Math.abs(n))
+const pct = (n: number, dp: number) => {
+  const r = Number(n.toFixed(dp)) // sign follows the rounded value: no "+0.0%"
+  return sign(r) + Math.abs(r).toFixed(dp) + '%'
+}
 
-const TRADES: { name: string; dir: string; in: string; out: string; ret: string; d: Dir }[] = [
-  { name: '台積電', dir: '多', in: '948', out: '1035', ret: '+9.2%', d: 1 },
-  { name: '輝達', dir: '多', in: '151', out: '178', ret: '+17.9%', d: 1 },
-  { name: '特斯拉', dir: '空', in: '438', out: '413', ret: '+5.7%', d: 1 },
-  { name: '聯發科', dir: '多', in: '1422', out: '1390', ret: '−2.3%', d: -1 },
-  { name: '鴻海', dir: '多', in: '205', out: '212', ret: '+3.4%', d: 1 },
-]
-
-// 報告 — strategy performance: stat grid, equity curve, and trade detail.
-export default function ReportView({ t }: { t: Theme }) {
-  const eq = equity()
-  const statColor = (d: Dir) => (d > 0 ? t.up : d < 0 ? t.down : t.text)
+// 報告 — simulated-account performance, computed from the user's own orders.
+export default function ReportView({
+  t,
+  positions,
+  orderLog,
+}: {
+  t: Theme
+  positions: Record<string, Position>
+  orderLog: OrderLogEntry[]
+}) {
+  const r = buildReport(positions, orderLog)
+  const now = Date.now()
+  const stats: { label: string; value: string; dir?: number }[] = [
+    { label: '總損益 NT$', value: money(r.total), dir: r.total },
+    { label: '總報酬', value: pct(r.totalPct, 2), dir: r.total },
+    { label: '勝率', value: r.winRate === null ? '—' : r.winRate.toFixed(0) + '%' },
+    { label: '已實現 NT$', value: money(r.realized), dir: r.realized },
+    { label: '未實現 NT$', value: money(r.unrealized), dir: r.unrealized },
+    { label: '委託次數', value: String(r.orderCount) },
+  ]
+  const empty = (text: string) => (
+    <Text style={{ padding: 20, fontSize: 12.5, color: t.muted, textAlign: 'center' }}>{text}</Text>
+  )
 
   return (
     <View>
       <View style={styles.head}>
         <Text style={{ fontFamily: serif(600), fontSize: 15, color: t.text }}>策略報告</Text>
         <View style={[styles.badge, { backgroundColor: t.panel2, borderColor: t.border }]}>
-          <Text style={{ fontSize: 10.5, color: t.muted, fontFamily: sans(400) }}>均線交叉 · 12M</Text>
+          <Text style={{ fontSize: 10.5, color: t.muted, fontFamily: sans(400) }}>模擬帳戶</Text>
         </View>
       </View>
 
       {/* stat grid */}
       <View style={styles.grid}>
-        {STATS.map((s) => (
+        {stats.map((s) => (
           <View
             key={s.label}
             style={[styles.stat, { backgroundColor: t.panel, borderColor: t.border }, cardShadow(t)]}
           >
             <Text style={{ fontSize: 10, color: t.muted, marginBottom: 6 }}>{s.label}</Text>
-            <Text style={{ fontFamily: mono(600), fontSize: 16, color: statColor(s.dir) }}>
+            <Text style={{ fontFamily: mono(600), fontSize: 16, color: s.dir ? dirColor(t, s.dir) : t.text }}>
               {s.value}
             </Text>
           </View>
         ))}
       </View>
 
-      {/* equity curve */}
+      {/* cumulative realized P&L */}
       <View
         style={[
           styles.eqCard,
@@ -61,15 +74,19 @@ export default function ReportView({ t }: { t: Theme }) {
         ]}
       >
         <View style={styles.eqHead}>
-          <Text style={{ fontFamily: sans(500), fontSize: 14, color: t.text }}>權益曲線</Text>
+          <Text style={{ fontFamily: sans(500), fontSize: 14, color: t.text }}>累計已實現損益</Text>
           <Text style={{ fontSize: 10.5, color: t.muted, fontFamily: sans(400) }}>
-            起始 NT$1,000,000
+            起始資產 NT$ {fmt(r.capital)}
           </Text>
         </View>
-        <EquityChart eq={eq} accent={t.accent} />
+        {r.closed.length > 0 ? (
+          <EquityChart eq={equity(r.curve)} accent={t.accent} />
+        ) : (
+          empty('賣出持股後，這裡會畫出損益曲線。')
+        )}
       </View>
 
-      {/* trade detail */}
+      {/* closed trades */}
       <View
         style={[
           {
@@ -83,36 +100,39 @@ export default function ReportView({ t }: { t: Theme }) {
         ]}
       >
         <View style={[styles.panelHead, { borderBottomColor: t.border, backgroundColor: t.panel2 }]}>
-          <Text style={{ fontFamily: sans(500), color: t.text, fontSize: t.fs }}>交易明細</Text>
+          <Text style={{ fontFamily: sans(500), color: t.text, fontSize: t.fs }}>
+            {'平倉明細' + (r.closed.length > RECENT_TRADES ? `（最近 ${RECENT_TRADES} 筆）` : '')}
+          </Text>
         </View>
-        {TRADES.map((tr, i) => (
-          <View key={i} style={[styles.tradeRow, { borderBottomColor: t.border }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-              <View style={[styles.dirBadge, { backgroundColor: t.panel2, borderColor: t.border }]}>
-                <Text
-                  style={{
-                    fontSize: 12,
-                    fontFamily: sans(600),
-                    color: tr.dir === '多' ? t.up : t.down,
-                  }}
-                >
-                  {tr.dir}
-                </Text>
-              </View>
-              <View>
-                <Text style={{ fontFamily: sans(500), fontSize: 13, color: t.text }}>{tr.name}</Text>
-                <Text style={{ fontFamily: mono(400), fontSize: 11, color: t.muted }}>
-                  {tr.in} → {tr.out}
-                </Text>
-              </View>
-            </View>
-            <Text
-              style={{ fontFamily: mono(600), fontSize: 13, color: tr.d > 0 ? t.up : t.down }}
-            >
-              {tr.ret}
-            </Text>
-          </View>
-        ))}
+        {r.closed.length === 0
+          ? empty('尚無平倉交易。')
+          : r.closed.slice(0, RECENT_TRADES).map((c, i) => {
+              const a = assetBySymbol(c.symbol)
+              const color = dirColor(t, c.pnl)
+              return (
+                <View key={i} style={[styles.tradeRow, { borderBottomColor: t.border }]}>
+                  <View>
+                    <Text style={{ fontFamily: sans(500), fontSize: 13, color: t.text }}>
+                      {c.name}
+                    </Text>
+                    <Text style={{ fontFamily: mono(400), fontSize: 11, color: t.muted }}>
+                      {c.qty} 股 · {quoteStr(a, c.entry)} → {quoteStr(a, c.exit)}
+                    </Text>
+                    <Text style={{ fontFamily: sans(400), fontSize: 11, color: t.muted }}>
+                      {formatRelative(c.ts, now)}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={{ fontFamily: mono(600), fontSize: 13, color }}>
+                      {money(Math.round(c.pnl))}
+                    </Text>
+                    <Text style={{ fontFamily: mono(400), fontSize: 11, color }}>
+                      {pct(c.pct, 1)}
+                    </Text>
+                  </View>
+                </View>
+              )
+            })}
       </View>
     </View>
   )
@@ -146,13 +166,5 @@ const styles = StyleSheet.create({
     padding: 12,
     paddingHorizontal: 15,
     borderBottomWidth: 1,
-  },
-  dirBadge: {
-    width: 26,
-    height: 26,
-    borderRadius: 7,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 })

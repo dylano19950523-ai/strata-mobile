@@ -1,6 +1,6 @@
 // Deterministic chart geometry — ported verbatim from the prototype's
 // seed/rng/genCandles/chartGeom/equity so every asset renders a stable
-// candlestick + MA + volume chart, and the report shows a stable equity curve.
+// candlestick + MA + volume chart. equity() plots real report data instead.
 
 import type { Asset } from './data'
 import { upHex, downHex, type ThemeName } from './theme'
@@ -139,23 +139,18 @@ export interface Equity {
   eqArea: string
 }
 
-export function equity(): Equity {
-  const r = rng(1337)
-  const n = 110
+// Curve through `vals` (at least two), filled toward the zero line.
+export function equity(vals: number[]): Equity {
   const L = 6
   const R = 994
   const top = 12
   const bot = 268
-  let v = 0
-  const vals: number[] = []
-  for (let i = 0; i < n; i++) {
-    v += (r() - 0.4) * 0.9
-    vals.push(v)
-  }
-  const mn = Math.min(...vals)
-  const mx = Math.max(...vals)
-  const x = (i: number) => L + ((R - L) * i) / (n - 1)
-  const y = (val: number) => top + (1 - (val - mn) / (mx - mn)) * (bot - top)
-  const line = vals.map((val, i) => x(i).toFixed(1) + ',' + y(val).toFixed(1)).join(' ')
-  return { eqLine: line, eqArea: `${L},${bot} ` + line + ` ${R},${bot}` }
+  const mn = Math.min(0, ...vals)
+  const mx = Math.max(0, ...vals)
+  const span = mx - mn
+  const x = (i: number) => L + ((R - L) * i) / (vals.length - 1)
+  const y = (v: number) => (span === 0 ? (top + bot) / 2 : top + ((mx - v) / span) * (bot - top))
+  const line = vals.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')
+  const zero = y(0).toFixed(1)
+  return { eqLine: line, eqArea: `${L},${zero} ` + line + ` ${R},${zero}` }
 }

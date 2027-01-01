@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { deserialize, loadState, serialize, STORAGE_KEY } from '../persist'
+import { deserialize, loadState, serialize, STORAGE_KEY, V1_KEY } from '../persist'
 import { INITIAL_STATE, type AppState } from '../state'
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -15,7 +15,7 @@ const used: AppState = {
   selected: 'AAPL',
   positions: { AAPL: { qty: 3, avgPrice: 200.5 } },
   cash: 1234,
-  orderLog: [{ side: 'buy', name: '蘋果', symbol: 'AAPL', qty: 3, price: 200.5, ts: 1 }],
+  orderLog: [{ side: 'buy', name: '蘋果', symbol: 'AAPL', qty: 3, price: 200.5, fx: 32, ts: 1 }],
 }
 const withStored = (patch: object) =>
   deserialize(JSON.stringify({ ...JSON.parse(serialize(used)), ...patch }))
@@ -67,6 +67,34 @@ describe('loadState', () => {
   test('reads what was stored', async () => {
     await AsyncStorage.setItem(STORAGE_KEY, serialize(used))
     expect(await loadState()).toEqual({ state: used, canSave: true })
+  })
+
+  describe('v1 data', () => {
+    beforeEach(() => AsyncStorage.clear())
+    const v1 = (symbol: string) => {
+      const order = { side: 'buy', name: 'x', symbol, qty: 1, price: 5, ts: 1 }
+      const positions = { [symbol]: { qty: 1, avgPrice: 5 } }
+      return JSON.stringify({ ...used, positions, orderLog: [order] })
+    }
+
+    test('an account without US orders carries over', async () => {
+      await AsyncStorage.setItem(V1_KEY, v1('2330'))
+      const { state } = await loadState()
+      expect(state).toMatchObject({ theme: 'dark', cash: 1234, orderLog: [{ fx: 1 }] })
+    })
+
+    test('an account with US orders is reset, keeping preferences', async () => {
+      await AsyncStorage.setItem(V1_KEY, v1('AAPL'))
+      const { state } = await loadState()
+      expect(state).toMatchObject({ theme: 'dark', cash: INITIAL_STATE.cash, orderLog: [] })
+      expect(state.positions).toEqual(INITIAL_STATE.positions)
+    })
+
+    test('v2 wins once it exists', async () => {
+      await AsyncStorage.setItem(V1_KEY, v1('2330'))
+      await AsyncStorage.setItem(STORAGE_KEY, serialize(used))
+      expect((await loadState()).state).toEqual(used)
+    })
   })
 
   test('a read failure yields defaults and blocks saving', async () => {

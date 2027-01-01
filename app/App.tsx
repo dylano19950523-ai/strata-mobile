@@ -112,7 +112,9 @@ function Phone({ initial, canSave }: { initial: AppState; canSave: boolean }) {
             onSubmit={submitOrder}
           />
         )}
-        {state.view === 'report' && <ReportView t={t} />}
+        {state.view === 'report' && (
+          <ReportView t={t} positions={state.positions} orderLog={state.orderLog} />
+        )}
       </ScrollView>
 
       <BottomNav

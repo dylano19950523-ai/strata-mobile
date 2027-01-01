@@ -11,7 +11,8 @@ export interface OrderLogEntry {
   name: string
   symbol: string
   qty: number
-  price: number
+  price: number // in the asset's own currency
+  fx: number // TWD per unit of that currency when the order filled
   ts: number // epoch ms; rendered via formatRelative()
 }
 
@@ -22,7 +23,7 @@ export interface ChatMessage {
 
 export interface Position {
   qty: number
-  avgPrice: number
+  avgPrice: number // in the asset's own currency
 }
 
 export interface AppState {
@@ -37,7 +38,7 @@ export interface AppState {
   qty: number
   orderLog: OrderLogEntry[] // full history, newest first
   positions: Record<string, Position>
-  cash: number
+  cash: number // TWD
   aiOpen: boolean
   messages: ChatMessage[]
 }

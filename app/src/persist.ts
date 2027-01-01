@@ -2,12 +2,13 @@
 // Chat, drafts and the current tab are deliberately session-only.
 
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { ASSETS, MASTER_COLS } from './data'
+import { ASSETS, assetBySymbol, isUsd, MASTER_COLS } from './data'
 import { INITIAL_STATE, type AppState, type OrderLogEntry, type Position } from './state'
 import type { AccentName, ThemeName } from './theme'
 
 // Bump the version when the stored shape changes incompatibly.
-export const STORAGE_KEY = 'strata:state:v1'
+export const STORAGE_KEY = 'strata:state:v2'
+export const V1_KEY = 'strata:state:v1'
 
 const PERSISTED_KEYS = [
   'theme', 'accent', 'fontScale', 'cols', 'selected', 'positions', 'cash', 'orderLog',
@@ -36,6 +37,8 @@ const isOrder = (v: unknown): v is OrderLogEntry =>
   isSymbol(v.symbol) &&
   isQty(v.qty) &&
   isFiniteNum(v.price) &&
+  isFiniteNum(v.fx) &&
+  v.fx > 0 &&
   isFiniteNum(v.ts)
 
 // Stored data is untrusted (older builds, hand-edited web storage). Each UI
@@ -78,6 +81,21 @@ export function deserialize(raw: string | null): AppState {
   return out
 }
 
+// v1 settled US stocks as if USD were TWD. Accounts that never traded one are
+// still correct; the rest can't be reconciled, so only their preferences survive.
+export function upgradeV1(raw: string | null): string | null {
+  if (raw === null) return null
+  try {
+    const d = JSON.parse(raw)
+    const log: { symbol: string }[] = d.orderLog
+    if (log.some((o) => isUsd(assetBySymbol(o.symbol)))) delete d.orderLog
+    else d.orderLog = log.map((o) => ({ ...o, fx: 1 }))
+    return JSON.stringify(d)
+  } catch {
+    return raw // malformed: deserialize falls back field by field
+  }
+}
+
 export interface LoadResult {
   state: AppState
   // false when storage could not be read: saving then would overwrite data
@@ -87,7 +105,9 @@ export interface LoadResult {
 
 export async function loadState(): Promise<LoadResult> {
   try {
-    return { state: deserialize(await AsyncStorage.getItem(STORAGE_KEY)), canSave: true }
+    const raw =
+      (await AsyncStorage.getItem(STORAGE_KEY)) ?? upgradeV1(await AsyncStorage.getItem(V1_KEY))
+    return { state: deserialize(raw), canSave: true }
   } catch (e) {
     console.warn('[persist] load failed; changes will not be saved this session', e)
     return { state: INITIAL_STATE, canSave: false }

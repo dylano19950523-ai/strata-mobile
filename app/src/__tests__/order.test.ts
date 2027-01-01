@@ -74,6 +74,7 @@ describe('applyOrder — buy', () => {
         symbol: 'x',
         qty: 1,
         price: 1,
+        fx: 1,
         ts: i,
       })),
     })
@@ -86,6 +87,30 @@ describe('applyOrder — buy', () => {
   test('an over-budget buy returns an error and no patch', () => {
     const res = applyOrder(withOrder({ side: 'buy', qty: 967 }), NOW)
     expect(res).toEqual({ error: '可用資金不足' })
+  })
+})
+
+describe('US stocks settle in TWD', () => {
+  const aapl = (o: Partial<AppState>) => withOrder({ selected: 'AAPL', ...o })
+
+  test('buying converts at the demo rate; avg price stays in USD', () => {
+    const res = applyOrder(aapl({ side: 'buy', qty: 8 }), NOW)
+    if ('error' in res) throw new Error(res.error)
+    expect(res.patch.cash).toBe(1000000 - Math.round(8 * 234.6 * 32))
+    expect(res.patch.positions!.AAPL.avgPrice).toBeCloseTo(217.8)
+    expect(res.patch.orderLog![0]).toMatchObject({ price: 234.6, fx: 32 })
+  })
+
+  test('the cash check uses the converted cost', () => {
+    // 133 × 234.6 × 32 = 998,458; 134 → 1,005,965
+    expect(validateOrder(aapl({ side: 'buy', qty: 133 }))).toBeNull()
+    expect(validateOrder(aapl({ side: 'buy', qty: 134 }))).toBe('可用資金不足')
+  })
+
+  test('crypto is already quoted in TWD', () => {
+    const res = applyOrder(withOrder({ selected: 'ETH', qty: 1 }), NOW)
+    if ('error' in res) throw new Error(res.error)
+    expect(res.patch.cash).toBe(1000000 - 78250)
   })
 })
 
