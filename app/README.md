@@ -89,3 +89,6 @@ To re-subset the serif fonts after adding new heading glyphs, use `pyftsubset`
   Keep the existing `runCommand` output shape (`{ patch, reply }`) as the tool contract.
 - Persist state (positions, theme prefs) with `expo-secure-store` / `AsyncStorage`.
 - Replace illustrative data with a live quotes feed.
+- **Future (not started):** integrate InvestAgent as a read-only data source — real
+  holdings on 看盤 and real reports on 報告, via a JSON API. 交易 stays simulated.
+  See `docs/software-documentation.md` §8.

@@ -219,3 +219,13 @@ strata-mobile/
 5. ~~修復第 6 節缺陷~~ ✅ 全部修復（C1、T1、T2、D1、T3、A1） — 審查補充
 6. 交易↔持倉已打通（`order.ts`）；**報告頁仍為靜態**，待改由實際交易計算 — 審查補充
 7. app.json 補 icon / splash；無障礙標籤（`accessibilityRole` 等目前全缺） — 審查補充
+
+### 未來計劃：整合 InvestAgent（尚未開始）
+
+待上述既有項目之後再評估，目前不影響開發順序。
+
+- **定位**：Strata 作為 InvestAgent 的唯讀手機介面；帳本、計算與投資規則留在 InvestAgent。
+- **方式**：由 InvestAgent 提供唯讀 JSON API，App 可切換「示範／InvestAgent」資料來源。
+- **範圍**：看盤顯示真實持股與現價；報告顯示真實報表與回測結果；交易頁維持模擬，不寫入真實帳本。
+- **前提**：InvestAgent 端同意新增此介面，並完成唯讀 API。
+- **隱私**：本 repo 為公開，真實持股、金額、API 位址與 token 一律不得 commit，範例只用假資料。
