@@ -7,5 +7,9 @@ export function formatRelative(ts: number, now: number): string {
   if (sec < 3600) return Math.floor(sec / 60) + ' 分前'
   const d = new Date(ts)
   const pad = (n: number) => String(n).padStart(2, '0')
-  return pad(d.getHours()) + ':' + pad(d.getMinutes())
+  const time = pad(d.getHours()) + ':' + pad(d.getMinutes())
+  const today = new Date(now)
+  if (d.toDateString() === today.toDateString()) return time
+  const date = d.getMonth() + 1 + '/' + d.getDate() + ' ' + time
+  return d.getFullYear() === today.getFullYear() ? date : d.getFullYear() + '/' + date
 }

@@ -26,6 +26,10 @@ bezel.
   Accent color and font scale are also agent-adjustable. Colors follow the Taiwan
   convention: **紅漲 綠跌** (up = red, down = green).
 
+- **Saved on device** — theme, accent, font scale, columns, selected asset, holdings,
+  cash and the full order history survive a restart. Chat and drafts do not. Say
+  「重置帳戶」 to the assistant to restore the simulated account.
+
 ## Run it
 
 ```bash
@@ -57,6 +61,7 @@ app/
     ├── command.ts          # runCommand(): pure NL-command → state patch + reply
     ├── order.ts            # validateOrder()/applyOrder(): pure order engine
     ├── time.ts             # formatRelative(): order-log timestamps
+    ├── persist.ts          # save/restore the durable state slice (AsyncStorage)
     └── components/
         ├── Header.tsx      CandleChart.tsx  EquityChart.tsx
         ├── WatchView.tsx   TradeView.tsx    ReportView.tsx
@@ -87,7 +92,6 @@ To re-subset the serif fonts after adding new heading glyphs, use `pyftsubset`
 
 - Wire 介面助理 to a real LLM so free-form sentences (not just keywords) drive the UI.
   Keep the existing `runCommand` output shape (`{ patch, reply }`) as the tool contract.
-- Persist state (positions, theme prefs) with `expo-secure-store` / `AsyncStorage`.
 - Replace illustrative data with a live quotes feed.
 - **Future (not started):** integrate InvestAgent as a read-only data source — real
   holdings on 看盤 and real reports on 報告, via a JSON API. 交易 stays simulated.

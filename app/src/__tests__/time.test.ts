@@ -21,4 +21,9 @@ describe('formatRelative', () => {
     const at0905 = new Date(2026, 6, 6, 9, 5, 0).getTime()
     expect(formatRelative(at0905, NOW)).toBe('09:05')
   })
+
+  test('another day → includes the date, and the year when it differs', () => {
+    expect(formatRelative(new Date(2026, 6, 5, 9, 5).getTime(), NOW)).toBe('7/5 09:05')
+    expect(formatRelative(new Date(2025, 11, 31, 9, 5).getTime(), NOW)).toBe('2025/12/31 09:05')
+  })
 })

@@ -35,7 +35,7 @@ export interface AppState {
   draft: string
   side: Side
   qty: number
-  orderLog: OrderLogEntry[]
+  orderLog: OrderLogEntry[] // full history, newest first
   positions: Record<string, Position>
   cash: number
   aiOpen: boolean

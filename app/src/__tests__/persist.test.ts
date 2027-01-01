@@ -1,0 +1,78 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { deserialize, loadState, serialize, STORAGE_KEY } from '../persist'
+import { INITIAL_STATE, type AppState } from '../state'
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+)
+
+const used: AppState = {
+  ...INITIAL_STATE,
+  theme: 'dark',
+  accent: 'violet',
+  fontScale: 1.15,
+  cols: ['pe', 'price'],
+  selected: 'AAPL',
+  positions: { AAPL: { qty: 3, avgPrice: 200.5 } },
+  cash: 1234,
+  orderLog: [{ side: 'buy', name: '蘋果', symbol: 'AAPL', qty: 3, price: 200.5, ts: 1 }],
+}
+const withStored = (patch: object) =>
+  deserialize(JSON.stringify({ ...JSON.parse(serialize(used)), ...patch }))
+
+describe('serialize / deserialize', () => {
+  test('round-trips every durable field', () => {
+    expect(deserialize(serialize(used))).toEqual(used)
+  })
+
+  test('session-only fields are not stored', () => {
+    const json = serialize({ ...used, draft: 'secret', view: 'trade', aiOpen: true })
+    expect(json).toBe(serialize(used))
+  })
+
+  test.each([null, '', '{oops', 'null', '[]', '42'])('%p → defaults', (raw) => {
+    expect(deserialize(raw)).toEqual(INITIAL_STATE)
+  })
+
+  test('a bad preference falls back alone', () => {
+    const s = withStored({ theme: 'neon', fontScale: 99, selected: 'GONE', cols: ['pe', 'x', 'pe'] })
+    expect(s).toEqual({ ...used, theme: 'light', fontScale: 1, selected: '2330', cols: ['pe'] })
+  })
+
+  test('an empty column list and an empty portfolio are valid', () => {
+    const s = withStored({ cols: [], positions: {}, orderLog: [] })
+    expect(s.cols).toEqual([])
+    expect(s.positions).toEqual({})
+  })
+
+  test.each([
+    { cash: -1 },
+    { cash: '9' },
+    { positions: { GONE: { qty: 1, avgPrice: 1 } } },
+    { positions: { AAPL: { qty: 0, avgPrice: 1 } } },
+    { positions: null },
+    { orderLog: [{ side: 'hold' }] },
+  ])('bad account data %j resets the whole account, not the preferences', (bad) => {
+    const s = withStored(bad)
+    expect(s).toEqual({
+      ...used,
+      positions: INITIAL_STATE.positions,
+      cash: INITIAL_STATE.cash,
+      orderLog: [],
+    })
+  })
+})
+
+describe('loadState', () => {
+  test('reads what was stored', async () => {
+    await AsyncStorage.setItem(STORAGE_KEY, serialize(used))
+    expect(await loadState()).toEqual({ state: used, canSave: true })
+  })
+
+  test('a read failure yields defaults and blocks saving', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('disk'))
+    expect(await loadState()).toEqual({ state: INITIAL_STATE, canSave: false })
+    warn.mockRestore()
+  })
+})

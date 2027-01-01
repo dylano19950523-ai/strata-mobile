@@ -158,6 +158,29 @@ describe('runCommand — reset', () => {
   })
 })
 
+describe('runCommand — account reset', () => {
+  const used: AppState = { ...INITIAL_STATE, theme: 'dark', cash: 5, positions: {} }
+
+  test('重置帳戶 restores the simulated account and leaves the ui alone', () => {
+    const res = run('重置模擬帳戶', used)!
+    expect(res.patch).toEqual({
+      cash: INITIAL_STATE.cash,
+      positions: INITIAL_STATE.positions,
+      orderLog: [],
+    })
+  })
+
+  test('重置 alone never touches the account', () => {
+    const { patch } = run('重置', used)!
+    expect(patch).not.toHaveProperty('cash')
+    expect(patch).not.toHaveProperty('positions')
+  })
+
+  test('「不要重置帳戶」 changes nothing', () => {
+    expect(run('不要重置帳戶', used)!.patch).toEqual({})
+  })
+})
+
 describe('runCommand — purity', () => {
   test('does not mutate the input state', () => {
     const before = JSON.parse(JSON.stringify(INITIAL_STATE))

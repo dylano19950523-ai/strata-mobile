@@ -64,7 +64,7 @@ describe('applyOrder — buy', () => {
     })
   })
 
-  test('the log keeps at most 6 entries', () => {
+  test('the log keeps the full history, newest first', () => {
     const full = withOrder({
       side: 'buy',
       qty: 1,
@@ -79,7 +79,7 @@ describe('applyOrder — buy', () => {
     })
     const res = applyOrder(full, NOW)
     if ('error' in res) throw new Error(res.error)
-    expect(res.patch.orderLog).toHaveLength(6)
+    expect(res.patch.orderLog).toHaveLength(7)
     expect(res.patch.orderLog![0].ts).toBe(NOW)
   })
 

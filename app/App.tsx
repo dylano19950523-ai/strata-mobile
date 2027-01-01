@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { View, ScrollView, ActivityIndicator, StyleSheet } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import {
@@ -9,10 +9,11 @@ import { useFonts } from 'expo-font'
 
 import { FONT_MAP } from './src/fonts'
 import { buildTheme, type ThemeName } from './src/theme'
-import { INITIAL_STATE, type AppState, type Side, type ViewName } from './src/state'
+import { type AppState, type Side, type ViewName } from './src/state'
 import { type ColKey } from './src/data'
 import { runCommand } from './src/command'
 import { applyOrder, validateOrder } from './src/order'
+import { loadState, saveState, serialize, type LoadResult } from './src/persist'
 
 import Header from './src/components/Header'
 import WatchView from './src/components/WatchView'
@@ -21,9 +22,19 @@ import ReportView from './src/components/ReportView'
 import AiSheet from './src/components/AiSheet'
 import BottomNav from './src/components/BottomNav'
 
-function Phone() {
+function Phone({ initial, canSave }: { initial: AppState; canSave: boolean }) {
   const insets = useSafeAreaInsets()
-  const [state, setState] = useState<AppState>(INITIAL_STATE)
+  const [state, setState] = useState<AppState>(initial)
+
+  // Save whenever the durable slice changes; typing or switching tabs doesn't write.
+  const saved = useMemo(() => serialize(state), [state])
+  const lastSaved = useRef(saved)
+  useEffect(() => {
+    if (!canSave || saved === lastSaved.current) return
+    lastSaved.current = saved
+    void saveState(saved)
+  }, [saved, canSave])
+
   const t = useMemo(
     () => buildTheme({ theme: state.theme, accent: state.accent, fontScale: state.fontScale }),
     [state.theme, state.accent, state.fontScale],
@@ -129,10 +140,14 @@ function Phone() {
 
 export default function App() {
   const [fontsLoaded] = useFonts(FONT_MAP)
+  const [loaded, setLoaded] = useState<LoadResult | null>(null)
+  useEffect(() => {
+    void loadState().then(setLoaded)
+  }, [])
   return (
     <SafeAreaProvider>
-      {fontsLoaded ? (
-        <Phone />
+      {fontsLoaded && loaded ? (
+        <Phone initial={loaded.state} canSave={loaded.canSave} />
       ) : (
         <View style={styles.loading}>
           <ActivityIndicator color="#0f9b8e" />

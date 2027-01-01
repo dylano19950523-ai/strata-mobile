@@ -38,7 +38,7 @@ export function applyOrder(s: AppState, now: number): OrderResult {
   const orderLog = [
     { side: s.side, name: a.name, symbol: a.symbol, qty: s.qty, price: a.price, ts: now },
     ...s.orderLog,
-  ].slice(0, 6)
+  ]
 
   return {
     patch: { positions, orderLog, cash: s.cash + (s.side === 'buy' ? -cost : cost) },

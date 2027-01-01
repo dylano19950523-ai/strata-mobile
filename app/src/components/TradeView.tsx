@@ -11,6 +11,8 @@ const SIDE_BTNS: [Side, string][] = [
   ['sell', '賣出'],
 ]
 
+const RECENT_ORDERS = 6
+
 // 交易 — buy/sell order ticket (side toggle, qty stepper, estimated cost,
 // submit), holdings, and the recent simulated-order log.
 export default function TradeView({
@@ -194,7 +196,7 @@ export default function TradeView({
             尚無模擬委託，送出一筆試試。
           </Text>
         ) : (
-          orderLog.map((o, i) => (
+          orderLog.slice(0, RECENT_ORDERS).map((o, i) => (
             <View key={i} style={[styles.logRow, { borderBottomColor: t.border }]}>
               <View
                 style={[styles.tag, { backgroundColor: o.side === 'buy' ? t.up : t.down }]}
