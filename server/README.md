@@ -20,15 +20,14 @@
    COINGECKO_API_KEY=...
    ```
 
-2. 啟動（需 Go 1.22 以上）：
+2. 安裝並啟動（需 Go 1.22 以上）。之後每次登入 Mac 都會自動執行，當掉也會重啟：
 
    ```bash
    cd server
-   set -a; source .env; set +a
-   go run .
+   ./install-mac.sh
    ```
 
-3. 另開終端機，透過 Tailscale 提供 HTTPS 給自己的裝置。指令會印出網址，首次可能要求先在 Tailscale 後台啟用 HTTPS：
+3. 透過 Tailscale 提供 HTTPS 給自己的裝置。指令會印出網址，首次可能要求先在 Tailscale 後台啟用 HTTPS：
 
    ```bash
    tailscale serve --bg 8787
@@ -45,6 +44,14 @@
    ```
 
 刪掉 `EXPO_PUBLIC_QUOTES_URL` 就回到示範模式；兩種模式的模擬帳戶分開保存。
+
+### 自動啟動的管理
+
+- 更新程式或修改 `.env` 後，重跑 `./install-mac.sh` 才會生效（程式與 `.env` 會複製到資料夾 `~/Library/Application Support/strata-server/`）。
+- 看紀錄：`tail -f ~/Library/Logs/strata-server.log`
+- 移除：`./install-mac.sh uninstall`，歷史價格會保留。
+- 是「登入後」啟動：重開機後需先登入 Mac。Tailscale 也要設為登入時開啟，手機才連得到。
+- 只想暫時執行：`set -a; source .env; set +a; go run .`（不能與自動啟動的版本同時執行）。
 
 Mac 睡眠或關機時不會更新，也不會記錄當天價格；App 會沿用最後取得的價格。
 
