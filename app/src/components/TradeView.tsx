@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { View, Text, Pressable, TextInput, StyleSheet } from 'react-native'
-import { assetBySymbol, fmt, isUsd, quoteStr, USD_TWD } from '../data'
-import { orderCost } from '../order'
+import { assetBySymbol, fmt, isUsd, quoteStr } from '../data'
+import type { Market } from '../market'
+import { orderCost, positionCost, unrealizedPnl } from '../order'
+import { MarketNote } from './MarketNote'
 import { formatRelative } from '../time'
 import { cardShadow, dirColor, type Theme } from '../theme'
 import { sans, mono } from '../fonts'
@@ -18,6 +20,7 @@ const RECENT_ORDERS = 6
 // submit), holdings, and the recent simulated-order log.
 export default function TradeView({
   t,
+  market,
   selected,
   side,
   qty,
@@ -30,6 +33,7 @@ export default function TradeView({
   onSubmit,
 }: {
   t: Theme
+  market: Market
   selected: string
   side: Side
   qty: number
@@ -41,8 +45,9 @@ export default function TradeView({
   onQty: (q: number) => void
   onSubmit: () => void
 }) {
-  const a = assetBySymbol(selected)
-  const estCost = 'NT$ ' + fmt(orderCost(a, qty))
+  const a = assetBySymbol(selected, market.assets)
+  const cost = orderCost(a, qty, market.usdTwd)
+  const estCost = 'NT$ ' + (cost ? fmt(cost) : '—')
   const stepBtn = { borderColor: t.border, backgroundColor: t.panel2 }
 
   // While editing, the field may be empty/partial; the numeric qty commits on
@@ -57,6 +62,7 @@ export default function TradeView({
 
   return (
     <View>
+      <MarketNote t={t} market={market} />
       {/* order ticket */}
       <View
         style={[
@@ -120,7 +126,7 @@ export default function TradeView({
 
         <View style={[styles.estRow, { borderTopColor: t.border }]}>
           <Text style={{ color: t.muted, fontSize: 13, fontFamily: sans(400) }}>
-            {'預估金額' + (isUsd(a) ? `（示範匯率 ${USD_TWD}）` : '')}
+            {'預估金額' + (isUsd(a) ? `（${market.live ? '' : '示範'}匯率 ${Number(market.usdTwd.toFixed(2)) || '—'}）` : '')}
           </Text>
           <Text style={{ fontFamily: mono(600), fontSize: 13, color: t.text }}>{estCost}</Text>
         </View>
@@ -168,8 +174,8 @@ export default function TradeView({
           </Text>
         ) : (
           Object.entries(positions).map(([sym, p]) => {
-            const ast = assetBySymbol(sym)
-            const pnl = ((ast.price - p.avgPrice) / p.avgPrice) * 100
+            const ast = assetBySymbol(sym, market.assets)
+            const pnl = (unrealizedPnl(ast, p, market.usdTwd) / positionCost(p)) * 100
             return (
               <View key={sym} style={[styles.listRow, { borderBottomColor: t.border }]}>
                 <View>

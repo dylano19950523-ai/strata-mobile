@@ -2,6 +2,8 @@ import { View, Text, StyleSheet } from 'react-native'
 import EquityChart from './EquityChart'
 import { equity } from '../chart'
 import { assetBySymbol, fmt, quoteStr } from '../data'
+import type { Market } from '../market'
+import { MarketNote } from './MarketNote'
 import { buildReport } from '../report'
 import { formatRelative } from '../time'
 import { cardShadow, dirColor, type Theme } from '../theme'
@@ -20,14 +22,16 @@ const pct = (n: number, dp: number) => {
 // 報告 — simulated-account performance, computed from the user's own orders.
 export default function ReportView({
   t,
+  market,
   positions,
   orderLog,
 }: {
   t: Theme
+  market: Market
   positions: Record<string, Position>
   orderLog: OrderLogEntry[]
 }) {
-  const r = buildReport(positions, orderLog)
+  const r = buildReport(positions, orderLog, market)
   const now = Date.now()
   const stats: { label: string; value: string; dir?: number }[] = [
     { label: '總損益 NT$', value: money(r.total), dir: r.total },
@@ -49,6 +53,8 @@ export default function ReportView({
           <Text style={{ fontSize: 10.5, color: t.muted, fontFamily: sans(400) }}>模擬帳戶</Text>
         </View>
       </View>
+
+      <MarketNote t={t} market={market} />
 
       {/* stat grid */}
       <View style={styles.grid}>

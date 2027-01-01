@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { deserialize, loadState, serialize, STORAGE_KEY, V1_KEY } from '../persist'
+import { NO_QUOTES } from '../market'
 import { INITIAL_STATE, type AppState } from '../state'
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -13,7 +14,7 @@ const used: AppState = {
   fontScale: 1.15,
   cols: ['pe', 'price'],
   selected: 'AAPL',
-  positions: { AAPL: { qty: 3, avgPrice: 200.5 } },
+  positions: { AAPL: { qty: 3, avgPrice: 200.5, avgFx: 32 } },
   cash: 1234,
   orderLog: [{ side: 'buy', name: '蘋果', symbol: 'AAPL', qty: 3, price: 200.5, fx: 32, ts: 1 }],
 }
@@ -66,7 +67,7 @@ describe('serialize / deserialize', () => {
 describe('loadState', () => {
   test('reads what was stored', async () => {
     await AsyncStorage.setItem(STORAGE_KEY, serialize(used))
-    expect(await loadState()).toEqual({ state: used, canSave: true })
+    expect(await loadState(false)).toEqual({ state: used, canSave: true, quotes: NO_QUOTES })
   })
 
   describe('v1 data', () => {
@@ -79,13 +80,13 @@ describe('loadState', () => {
 
     test('an account without US orders carries over', async () => {
       await AsyncStorage.setItem(V1_KEY, v1('2330'))
-      const { state } = await loadState()
+      const { state } = await loadState(false)
       expect(state).toMatchObject({ theme: 'dark', cash: 1234, orderLog: [{ fx: 1 }] })
     })
 
     test('an account with US orders is reset, keeping preferences', async () => {
       await AsyncStorage.setItem(V1_KEY, v1('AAPL'))
-      const { state } = await loadState()
+      const { state } = await loadState(false)
       expect(state).toMatchObject({ theme: 'dark', cash: INITIAL_STATE.cash, orderLog: [] })
       expect(state.positions).toEqual(INITIAL_STATE.positions)
     })
@@ -93,14 +94,14 @@ describe('loadState', () => {
     test('v2 wins once it exists', async () => {
       await AsyncStorage.setItem(V1_KEY, v1('2330'))
       await AsyncStorage.setItem(STORAGE_KEY, serialize(used))
-      expect((await loadState()).state).toEqual(used)
+      expect((await loadState(false)).state).toEqual(used)
     })
   })
 
   test('a read failure yields defaults and blocks saving', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
     jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('disk'))
-    expect(await loadState()).toEqual({ state: INITIAL_STATE, canSave: false })
+    expect(await loadState(false)).toEqual({ state: INITIAL_STATE, canSave: false, quotes: NO_QUOTES })
     warn.mockRestore()
   })
 })

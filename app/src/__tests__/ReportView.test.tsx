@@ -1,12 +1,13 @@
 import { render, screen } from '@testing-library/react-native'
 import ReportView from '../components/ReportView'
+import { DEMO_MARKET } from '../market'
 import { buildTheme } from '../theme'
 import { INITIAL_STATE } from '../state'
 
 const t = buildTheme({ theme: 'light', accent: 'teal', fontScale: 1 })
 
 test('a fresh account shows empty states instead of sample trades', () => {
-  render(<ReportView t={t} positions={INITIAL_STATE.positions} orderLog={[]} />)
+  render(<ReportView t={t} market={DEMO_MARKET} positions={INITIAL_STATE.positions} orderLog={[]} />)
   expect(screen.getByText('尚無平倉交易。')).toBeTruthy()
   expect(screen.getByText('—')).toBeTruthy()
   expect(screen.queryByText('特斯拉')).toBeNull()
@@ -16,6 +17,7 @@ test('a losing US sale shows TWD loss and USD prices', () => {
   render(
     <ReportView
       t={t}
+      market={DEMO_MARKET}
       positions={{}}
       orderLog={[
         { side: 'sell', name: '蘋果', symbol: 'AAPL', qty: 8, price: 191, fx: 32, ts: 1 },

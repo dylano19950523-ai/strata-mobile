@@ -20,6 +20,7 @@ strata-mobile/
 ├── chats/               # 設計對話逐字稿（產品意圖來源）
 ├── project/             # HTML 原型、截圖（設計基準）
 ├── docs/                # 本文件
+├── server/              # 行情後端（Go），見 server/README.md
 └── app/                 # ★ Expo App 本體
 ```
 
@@ -81,7 +82,10 @@ strata-mobile/
 | `src/order.ts` | 下單引擎（純 reducer）：`validateOrder`（資金/庫存檢查）+ `applyOrder`（持倉/現金/紀錄更新）；美股以 `USD_TWD` 換算台幣，成交匯率記於委託的 `fx` |
 | `src/report.ts` | 報告引擎（純函式）：重播委託紀錄，算出損益、勝率、曲線、平倉明細 |
 | `src/time.ts` | `formatRelative(ts, now)` — 委託紀錄相對時間顯示 |
-| `src/persist.ts` | 狀態持久化：存取 AsyncStorage（key `strata:state:v2`；讀到 v1 時自動升級，曾交易美股的 v1 帳戶因未換匯而重置，設定保留）、讀回時驗證。帳戶三欄（持倉/現金/紀錄）整組還原，損壞則整組回預設；讀取失敗時該次不寫入 |
+| `src/persist.ts` | 狀態持久化：存取 AsyncStorage（示範帳戶 `strata:state:v2`、即時帳戶 `strata:live:v1`、行情快取 `strata:quotes:v1`；讀到 v1 時自動升級，曾交易美股的 v1 帳戶因未換匯而重置，設定保留）、讀回時驗證。帳戶三欄（持倉/現金/紀錄）整組還原，損壞則整組回預設；讀取失敗時該次不寫入 |
+| `src/market.ts` | 行情模型：示範行情或伺服器行情；沒有報價的資產價格為 0、禁止下單，不會退回示範價 |
+| `src/useLiveMarket.ts` | 前景時每 60 秒向後端取行情；失敗時沿用最後價格並標示離線 |
+| `components/MarketNote` | 行情狀態列與資料來源標示 |
 | `components/Header` | STRATA 字標 + 留白/密集主題切換 |
 | `components/WatchView` | **看盤**：hero 卡（K 線圖 + 徽章）、欄位 chips、自選清單卡片 |
 | `components/TradeView` | **交易**：買賣 ticket、持倉、模擬委託紀錄 |
@@ -133,7 +137,7 @@ strata-mobile/
 - 統計格：總損益、總報酬、勝率、已實現、未實現、委託次數。總報酬的分母是起始資產（初始現金＋種子持倉成本）。尚未賣出時勝率顯示「—」。
 - 曲線為**累計已實現損益**，不是每日權益；平倉明細顯示最近 20 筆。
 - **不提供年化、最大回撤、夏普值**：需要每日價格序列，待接上行情後再做。
-- 起始帳戶取自 `INITIAL_STATE`；日後若更改種子持倉，需一併處理已存的委託紀錄。
+- 起始帳戶取自 `openingAccount()`（即時模式為 100 萬現金、無持股）；損益含匯率變動，持倉以 `avgFx` 記錄買進匯率；日後若更改種子持倉，需一併處理已存的委託紀錄。
 
 ### 4.4 介面助理（AI Sheet）
 
@@ -172,11 +176,11 @@ strata-mobile/
 
 | 模組 | UI 還原度 | 功能完整度 | 缺口 |
 |---|---|---|---|
-| 看盤 | ✅ 高 | 🟡 展示級 | 資料為靜態假資料，無即時行情 |
+| 看盤 | ✅ 高 | 🟡 展示級 | 可接真實行情；K 線與指標仍為示意 |
 | 交易 | ✅ 高 | ✅ 模擬完整 | 下單↔持倉↔現金已打通（`order.ts`），含資金/庫存驗證 |
-| 報告 | ✅ 高 | 🟡 依模擬委託計算 | 無歷史價格，缺每日權益曲線與風險指標 |
+| 報告 | ✅ 高 | 🟡 依模擬委託計算 | 後端已開始記錄每日價格，權益曲線與風險指標待做 |
 | 介面助理 | ✅ 高 | 🟡 MVP | 關鍵字解析，未接 LLM（roadmap 已明列） |
-| 基礎設施 | — | 🟡 部分 | 已有測試（111 案例）與本機持久化；無網路層、無 CI、app.json 無 icon/splash |
+| 基礎設施 | — | 🟡 部分 | 已有測試（App 126 案例，另有 Go 測試）、本機持久化與行情後端、無 CI、app.json 無 icon/splash |
 
 **整體評價：這是一個高品質的「互動原型 / 展示級 App」（~原型 100%、產品 40%）**——UI 與互動骨架完整、可跑，但所有資料皆為 illustrative，尚無真實產品後端。此定位與 README roadmap 的自我描述一致。
 
@@ -197,7 +201,7 @@ strata-mobile/
 
 ### 現況：**單元測試＋組件測試已建置（jest-expo + @testing-library/react-native）**
 
-- `npm test`：**10 個測試套件、111 個案例，全數通過**。
+- `npm test`：**12 個測試套件、126 個案例，全數通過**。
   - `command.test.ts`（28）— 指令解析器：各意圖正反例、複合指令、「不要」歧義（C1 回歸）、重置、fallback、純函式性。
   - `order.test.ts`（17）— 下單引擎：資金/庫存驗證、加權平均成本、開倉/減倉/平倉、紀錄完整保留、錯誤回傳、純函式性。
   - `data.test.ts`（14）— 格式化邊界（0、正負號、千分位）、資產查找 fallback。
@@ -205,6 +209,7 @@ strata-mobile/
   - `time.test.ts`（4）— 相對時間換算（剛剛／N 分前／HH:MM／跨日日期）。
   - `persist.test.ts` — 存取往返、損壞資料 fallback、讀取失敗。
   - `report.test.ts`（5）、`ReportView.test.tsx`（2）— 損益計算、成本基礎、與帳戶實際價值一致、空狀態與虧損顯示。
+  - `market.test.ts`、`App.live.test.tsx` — 行情解析與合併、無報價、匯率損益、離線、帳戶隔離。
   - `App.test.tsx`（3，整合測試）— 下單後重啟仍保留、啟動與切頁不寫入、讀取失敗不覆寫。
   - `TradeView.test.tsx`（9，組件測試）— 數量輸入草稿行為、持倉由 props 渲染、空倉狀態、驗證失敗時送出鈕停用＋原因顯示。
 - 其他關卡：`npm run typecheck`（通過）。
@@ -223,8 +228,8 @@ strata-mobile/
 
 1. 介面助理接真 LLM（保留 `{patch, reply}` tool contract）— README 已列
 2. ~~狀態持久化~~ ✅ 已完成（AsyncStorage，`persist.ts`）
-3. 即時行情資料源 — README 已列
-4. ~~補上單元測試~~ ✅ 已完成（111 案例，見第 7 節） — 審查補充
+3. ~~即時行情資料源~~ ✅ 已完成（`server/`；台股為每日收盤）。後續：以每日歷史價格計算真實 K 線、指標、權益曲線、年化、回撤、夏普
+4. ~~補上單元測試~~ ✅ 已完成（126 案例，見第 7 節） — 審查補充
 5. ~~修復第 6 節缺陷~~ ✅ 全部修復（C1、T1、T2、D1、T3、A1） — 審查補充
 6. 交易↔持倉已打通（`order.ts`）；報告頁已改由實際模擬交易計算 ✅（`report.ts`）
 7. app.json 補 icon / splash；無障礙標籤（`accessibilityRole` 等目前全缺） — 審查補充

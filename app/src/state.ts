@@ -1,6 +1,7 @@
 // App state shape + initial state. Mirrors the prototype component's `state`.
 
-import type { ColKey } from './data'
+import { USD_TWD, type ColKey } from './data'
+import { DEMO_MARKET, type Market } from './market'
 import type { ThemeName, AccentName } from './theme'
 
 export type ViewName = 'watch' | 'trade' | 'report'
@@ -24,9 +25,31 @@ export interface ChatMessage {
 export interface Position {
   qty: number
   avgPrice: number // in the asset's own currency
+  avgFx: number // cost-weighted TWD rate paid, so cost = qty × avgPrice × avgFx
+}
+
+export interface Account {
+  positions: Record<string, Position>
+  cash: number // TWD
+}
+
+// Demo mode starts with sample holdings. Their made-up costs would distort a
+// live account, so that one starts with cash only.
+export function openingAccount(live: boolean): Account {
+  return {
+    positions: live
+      ? {}
+      : {
+          '2330': { qty: 10, avgPrice: 920, avgFx: 1 },
+          AAPL: { qty: 8, avgPrice: 201, avgFx: USD_TWD },
+          NVDA: { qty: 15, avgPrice: 142, avgFx: USD_TWD },
+        },
+    cash: 1000000,
+  }
 }
 
 export interface AppState {
+  market: Market
   view: ViewName
   theme: ThemeName
   accent: AccentName
@@ -44,6 +67,7 @@ export interface AppState {
 }
 
 export const INITIAL_STATE: AppState = {
+  market: DEMO_MARKET,
   view: 'watch',
   theme: 'light',
   accent: 'teal',
@@ -54,13 +78,7 @@ export const INITIAL_STATE: AppState = {
   side: 'buy',
   qty: 1,
   orderLog: [],
-  // seed holdings (formerly hard-coded in TradeView); orders update these
-  positions: {
-    '2330': { qty: 10, avgPrice: 920 },
-    AAPL: { qty: 8, avgPrice: 201 },
-    NVDA: { qty: 15, avgPrice: 142 },
-  },
-  cash: 1000000,
+  ...openingAccount(false),
   aiOpen: false,
   messages: [
     {

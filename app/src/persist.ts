@@ -2,12 +2,16 @@
 // Chat, drafts and the current tab are deliberately session-only.
 
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { ASSETS, assetBySymbol, isUsd, MASTER_COLS } from './data'
-import { INITIAL_STATE, type AppState, type OrderLogEntry, type Position } from './state'
+import { ASSETS, assetBySymbol, fxRate, isUsd, MASTER_COLS, USD_TWD } from './data'
+import { liveMarket, NO_QUOTES, parseQuotes, type Quotes } from './market'
+import { INITIAL_STATE, openingAccount, type AppState, type OrderLogEntry, type Position } from './state'
 import type { AccentName, ThemeName } from './theme'
 
 // Bump the version when the stored shape changes incompatibly.
+// The live account is separate, so turning live quotes on or off loses neither.
 export const STORAGE_KEY = 'strata:state:v2'
+export const LIVE_KEY = 'strata:live:v1'
+export const QUOTES_KEY = 'strata:quotes:v1'
 export const V1_KEY = 'strata:state:v1'
 
 const PERSISTED_KEYS = [
@@ -28,7 +32,7 @@ const isQty = (v: unknown): v is number => Number.isSafeInteger(v) && (v as numb
 const isSymbol = (v: unknown): v is string => ASSETS.some((a) => a.symbol === v)
 
 const isPosition = (v: unknown): v is Position =>
-  isObject(v) && isQty(v.qty) && isFiniteNum(v.avgPrice) && v.avgPrice > 0
+  isObject(v) && isQty(v.qty) && isFiniteNum(v.avgPrice) && v.avgPrice > 0 && isFiniteNum(v.avgFx) && v.avgFx > 0
 
 const isOrder = (v: unknown): v is OrderLogEntry =>
   isObject(v) &&
@@ -41,11 +45,20 @@ const isOrder = (v: unknown): v is OrderLogEntry =>
   v.fx > 0 &&
   isFiniteNum(v.ts)
 
+// Accounts saved before avgFx existed only ever traded at the fixed demo rate.
+const withFx = (positions: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(positions).map(([sym, p]) => [
+      sym,
+      isObject(p) ? { avgFx: fxRate(assetBySymbol(sym), USD_TWD), ...p } : p,
+    ]),
+  )
+
 // Stored data is untrusted (older builds, hand-edited web storage). Each UI
 // preference falls back on its own; positions, cash and orders must agree with
 // one another, so they are restored together or not at all.
-export function deserialize(raw: string | null): AppState {
-  const out: AppState = { ...INITIAL_STATE }
+export function deserialize(raw: string | null, live = false): AppState {
+  const out: AppState = { ...INITIAL_STATE, ...openingAccount(live) }
   if (raw === null) return out
   let d: unknown
   try {
@@ -65,9 +78,10 @@ export function deserialize(raw: string | null): AppState {
     out.cols = [...stored].flatMap((k) => MASTER_COLS.filter((c) => c.key === k).map((c) => c.key))
   }
 
-  const { positions, cash, orderLog } = d
+  const { cash, orderLog } = d
+  const positions = isObject(d.positions) ? withFx(d.positions) : null
   if (
-    isObject(positions) &&
+    positions &&
     Object.entries(positions).every(([sym, p]) => isSymbol(sym) && isPosition(p)) &&
     isFiniteNum(cash) &&
     cash >= 0 &&
@@ -101,23 +115,50 @@ export interface LoadResult {
   // false when storage could not be read: saving then would overwrite data
   // that may still be intact
   canSave: boolean
+  quotes: Quotes // last known live prices
 }
 
-export async function loadState(): Promise<LoadResult> {
+async function loadDemo(): Promise<AppState> {
+  const raw =
+    (await AsyncStorage.getItem(STORAGE_KEY)) ?? upgradeV1(await AsyncStorage.getItem(V1_KEY))
+  return deserialize(raw)
+}
+
+export async function loadState(live: boolean): Promise<LoadResult> {
   try {
-    const raw =
-      (await AsyncStorage.getItem(STORAGE_KEY)) ?? upgradeV1(await AsyncStorage.getItem(V1_KEY))
-    return { state: deserialize(raw), canSave: true }
+    if (!live) return { state: await loadDemo(), canSave: true, quotes: NO_QUOTES }
+    const quotes = await loadQuotes()
+    const raw = await AsyncStorage.getItem(LIVE_KEY)
+    // the first live launch keeps the demo's look, not its account
+    const base = raw === null ? await loadDemo() : deserialize(raw, true)
+    const account = raw === null ? { ...openingAccount(true), orderLog: [] } : {}
+    return { state: { ...base, ...account, market: liveMarket(quotes, false) }, canSave: true, quotes }
   } catch (e) {
     console.warn('[persist] load failed; changes will not be saved this session', e)
-    return { state: INITIAL_STATE, canSave: false }
+    const state = live
+      ? { ...INITIAL_STATE, ...openingAccount(true), market: liveMarket(NO_QUOTES, false) }
+      : INITIAL_STATE
+    return { state, canSave: false, quotes: NO_QUOTES }
   }
 }
 
-export async function saveState(json: string): Promise<void> {
+async function loadQuotes(): Promise<Quotes> {
+  const raw = await AsyncStorage.getItem(QUOTES_KEY)
   try {
-    await AsyncStorage.setItem(STORAGE_KEY, json)
+    const d = JSON.parse(raw ?? 'null')
+    return (isFiniteNum(d?.fetchedAt) && parseQuotes(d, d.fetchedAt)) || NO_QUOTES
+  } catch {
+    return NO_QUOTES // only a cache: the next fetch replaces it
+  }
+}
+
+async function write(key: string, json: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(key, json)
   } catch (e) {
     console.warn('[persist] save failed', e)
   }
 }
+
+export const saveState = (json: string, live: boolean) => write(live ? LIVE_KEY : STORAGE_KEY, json)
+export const saveQuotes = (q: Quotes) => write(QUOTES_KEY, JSON.stringify(q))

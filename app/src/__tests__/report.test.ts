@@ -9,7 +9,7 @@ const trade = (...orders: [Side, string, number][]): AppState =>
     if ('error' in res) throw new Error(res.error)
     return { ...s, ...res.patch }
   }, INITIAL_STATE)
-const report = (s: AppState) => buildReport(s.positions, s.orderLog)
+const report = (s: AppState) => buildReport(s.positions, s.orderLog, s.market)
 
 // 10×115 + 8×33.6×32 + 15×36.2×32
 const SEED_GAIN = Math.round(1150 + 8601.6 + 17376)

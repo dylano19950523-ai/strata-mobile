@@ -4,7 +4,7 @@
 // (Same keyword-parsing demo as the prototype — not yet wired to a real LLM.)
 
 import { colLabel, type ColKey } from './data'
-import { INITIAL_STATE, type AppState } from './state'
+import { openingAccount, type AppState } from './state'
 import type { AccentName, ThemeName } from './theme'
 
 export interface CommandResult {
@@ -126,9 +126,7 @@ export function runCommand(state: AppState, raw: string): CommandResult | null {
   const accountReset = /(重置|重設|還原|清空|reset).{0,6}(帳戶|持倉|資金|account)/.test(t)
   if (accountReset) {
     if (!/不要|別|don'?t/.test(t)) {
-      patch.positions = INITIAL_STATE.positions
-      patch.cash = INITIAL_STATE.cash
-      patch.orderLog = INITIAL_STATE.orderLog
+      Object.assign(patch, openingAccount(state.market.live), { orderLog: [] })
       done.push('重置模擬帳戶（持倉、資金與委託紀錄）')
     }
   } else if (/重置|還原|預設|reset|回到原本/.test(t)) {

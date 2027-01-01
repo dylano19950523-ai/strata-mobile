@@ -42,14 +42,14 @@ describe('applyOrder — buy', () => {
     const res = applyOrder(withOrder({ side: 'buy', qty: 10 }), NOW)
     if ('error' in res) throw new Error(res.error)
     // 10@920 + 10@1035 → 20 @ 977.5
-    expect(res.patch.positions!['2330']).toEqual({ qty: 20, avgPrice: 977.5 })
+    expect(res.patch.positions!['2330']).toEqual({ qty: 20, avgPrice: 977.5, avgFx: 1 })
     expect(res.patch.cash).toBe(1000000 - 10350)
   })
 
   test('buying a new asset opens a position at market price', () => {
     const res = applyOrder(withOrder({ side: 'buy', qty: 2, selected: '0050' }), NOW)
     if ('error' in res) throw new Error(res.error)
-    expect(res.patch.positions!['0050']).toEqual({ qty: 2, avgPrice: 198.4 })
+    expect(res.patch.positions!['0050']).toEqual({ qty: 2, avgPrice: 198.4, avgFx: 1 })
   })
 
   test('the order is logged newest-first with a timestamp', () => {
@@ -118,7 +118,7 @@ describe('applyOrder — sell', () => {
   test('selling part of a position reduces qty, keeps avg price, adds cash', () => {
     const res = applyOrder(withOrder({ side: 'sell', qty: 4 }), NOW)
     if ('error' in res) throw new Error(res.error)
-    expect(res.patch.positions!['2330']).toEqual({ qty: 6, avgPrice: 920 })
+    expect(res.patch.positions!['2330']).toEqual({ qty: 6, avgPrice: 920, avgFx: 1 })
     expect(res.patch.cash).toBe(1000000 + 4 * 1035)
   })
 

@@ -32,6 +32,11 @@ bezel.
   cash and the full order history survive a restart. Chat and drafts do not. Say
   「重置帳戶」 to the assistant to restore the simulated account.
 
+- **Live quotes (optional)** — set `EXPO_PUBLIC_QUOTES_URL` in `.env.local` to use real
+  prices from [`../server`](../server/README.md). Without it the app runs on fixed demo
+  prices. Each mode keeps its own simulated account. Candles, RSI, MACD, market cap and
+  P/E are still illustrative and labelled so.
+
 ## Run it
 
 ```bash
@@ -62,6 +67,8 @@ app/
     ├── chart.ts            # deterministic candle / MA / volume / equity geometry
     ├── command.ts          # runCommand(): pure NL-command → state patch + reply
     ├── order.ts            # validateOrder()/applyOrder(): pure order engine
+    ├── market.ts           # demo / live prices: parse, merge, lay over the asset list
+    ├── useLiveMarket.ts    # polls the quotes server while in the foreground
     ├── report.ts           # buildReport(): replays orders into P&L, win rate, curve
     ├── time.ts             # formatRelative(): order-log timestamps
     ├── persist.ts          # save/restore the durable state slice (AsyncStorage)
@@ -95,8 +102,8 @@ To re-subset the serif fonts after adding new heading glyphs, use `pyftsubset`
 
 - Wire 介面助理 to a real LLM so free-form sentences (not just keywords) drive the UI.
   Keep the existing `runCommand` output shape (`{ patch, reply }`) as the tool contract.
-- Replace illustrative data with a live quotes feed, including the USD/TWD rate. Daily
-  prices would also allow a real equity curve, annualised return, drawdown and Sharpe.
+- Use the server's daily price history for real candles and indicators, an equity curve,
+  annualised return, drawdown and Sharpe.
 - **Future (not started):** integrate InvestAgent as a read-only data source — real
   holdings on 看盤 and real reports on 報告, via a JSON API. 交易 stays simulated.
   See `docs/software-documentation.md` §8.

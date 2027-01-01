@@ -1,15 +1,16 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native'
 import CandleChart from './CandleChart'
 import {
-  ASSETS,
   MASTER_COLS,
   assetBySymbol,
   cellText,
   priceStr,
-  fmt,
   type ColKey,
 } from '../data'
 import { chartGeom } from '../chart'
+import type { Market } from '../market'
+import { formatRelative } from '../time'
+import { MarketNote, MarketSources } from './MarketNote'
 import { cardShadow, dirColor, type Theme } from '../theme'
 import { serif, sans, mono } from '../fonts'
 
@@ -18,26 +19,21 @@ import { serif, sans, mono } from '../fonts'
 // render as tag rows beneath each card.
 export default function WatchView({
   t,
+  market,
   selected,
   cols,
   onSelectAsset,
   onToggleCol,
 }: {
   t: Theme
+  market: Market
   selected: string
   cols: ColKey[]
   onSelectAsset: (sym: string) => void
   onToggleCol: (key: ColKey) => void
 }) {
-  const a = assetBySymbol(selected)
-  const geom = chartGeom(a, t.name)
-  const changeTxt =
-    (a.change > 0 ? '+' : '') +
-    fmt(a.change, Math.abs(a.change) < 100 ? 2 : 0) +
-    '　' +
-    (a.pct > 0 ? '+' : '') +
-    a.pct.toFixed(2) +
-    '%'
+  const a = assetBySymbol(selected, market.assets)
+  const changeTxt = a.price ? cellText(a, 'change') + '　' + cellText(a, 'changePct') : '尚無行情'
   const badges = [
     { k: 'RSI', v: a.rsi.toFixed(1) },
     { k: 'MACD', v: (a.macd > 0 ? '+' : '') + a.macd.toFixed(1) },
@@ -50,6 +46,7 @@ export default function WatchView({
 
   return (
     <View>
+      <MarketNote t={t} market={market} />
       {/* hero card */}
       <View
         style={[
@@ -63,6 +60,7 @@ export default function WatchView({
             <Text style={{ fontFamily: serif(600), fontSize: 17, color: t.text }}>{a.name}</Text>
             <Text style={{ fontFamily: mono(400), fontSize: 10.5, color: t.muted, marginTop: 2 }}>
               {a.symbol} · {a.market}
+              {a.asOf ? ' · ' + formatRelative(a.asOf, Date.now()) : ''}
             </Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
@@ -83,7 +81,12 @@ export default function WatchView({
         </View>
 
         <View style={{ marginTop: 12 }}>
-          <CandleChart geom={geom} accent={t.accent} />
+          {a.price > 0 && <CandleChart geom={chartGeom(a, t.name)} accent={t.accent} />}
+          {market.live && a.price > 0 && (
+            <Text style={{ fontFamily: sans(400), fontSize: 10, color: t.muted }}>
+              示意走勢與指標，非真實數據
+            </Text>
+          )}
         </View>
 
         <View style={styles.badgeRow}>
@@ -126,7 +129,7 @@ export default function WatchView({
 
       {/* watchlist cards */}
       <View style={{ gap: 8 }}>
-        {ASSETS.map((ast) => {
+        {market.assets.map((ast) => {
           const isSel = ast.symbol === selected
           const extra = extraCols.map((c) => {
             let color = t.text
@@ -163,7 +166,7 @@ export default function WatchView({
                   <Text
                     style={{ fontFamily: mono(600), fontSize: 12, color: dirColor(t, ast.pct) }}
                   >
-                    {(ast.pct > 0 ? '+' : '') + ast.pct.toFixed(2) + '%'}
+                    {cellText(ast, 'changePct')}
                   </Text>
                 </View>
               </View>
@@ -184,6 +187,7 @@ export default function WatchView({
           )
         })}
       </View>
+      {market.live && <MarketSources t={t} />}
     </View>
   )
 }

@@ -1,11 +1,12 @@
 // Report engine — pure. Replays the order history from the starting account to
 // find each sale's cost basis, then values what is still held. All money is TWD.
-// Prices have no history yet, so nothing here needs a daily series (annualised
+// The app has no price history yet, so nothing here needs a daily series (annualised
 // return, drawdown and Sharpe would).
 
-import { assetBySymbol, fxRate } from './data'
-import { fillPosition } from './order'
-import { INITIAL_STATE, type OrderLogEntry, type Position } from './state'
+import { assetBySymbol } from './data'
+import type { Market } from './market'
+import { fillPosition, positionCost, unrealizedPnl } from './order'
+import { openingAccount, type OrderLogEntry, type Position } from './state'
 
 export interface ClosedTrade {
   name: string
@@ -14,7 +15,7 @@ export interface ClosedTrade {
   entry: number // average cost, in the asset's own currency
   exit: number
   pnl: number // TWD
-  pct: number
+  pct: number // of the TWD cost, so it includes currency moves
   ts: number
 }
 
@@ -36,8 +37,10 @@ const cents = (n: number) => Math.round(n * 100) / 100
 export function buildReport(
   positions: Record<string, Position>,
   orderLog: OrderLogEntry[],
+  market: Market,
 ): Report {
-  let held = INITIAL_STATE.positions
+  const opening = openingAccount(market.live)
+  let held = opening.positions
   let realized = 0
   const closed: ClosedTrade[] = []
   const curve = [0]
@@ -46,7 +49,8 @@ export function buildReport(
     const pos = held[o.symbol]
     if (o.side === 'sell') {
       if (!pos || pos.qty < o.qty) continue // impossible via applyOrder
-      const pnl = cents((o.price - pos.avgPrice) * o.qty * o.fx)
+      const cost = positionCost({ ...pos, qty: o.qty })
+      const pnl = cents(o.price * o.qty * o.fx - cost)
       realized += pnl
       curve.push(realized)
       closed.unshift({
@@ -56,20 +60,20 @@ export function buildReport(
         entry: pos.avgPrice,
         exit: o.price,
         pnl,
-        pct: (o.price / pos.avgPrice - 1) * 100,
+        pct: (pnl / cost) * 100,
         ts: o.ts,
       })
     }
     held = fillPosition(held, o)
   }
 
-  const unrealized = Object.entries(positions).reduce((sum, [sym, p]) => {
-    const a = assetBySymbol(sym)
-    return sum + (a.price - p.avgPrice) * p.qty * fxRate(a)
-  }, 0)
-  const capital = Object.entries(INITIAL_STATE.positions).reduce(
-    (sum, [sym, p]) => sum + p.avgPrice * p.qty * fxRate(assetBySymbol(sym)),
-    INITIAL_STATE.cash,
+  const unrealized = Object.entries(positions).reduce(
+    (sum, [sym, p]) => sum + unrealizedPnl(assetBySymbol(sym, market.assets), p, market.usdTwd),
+    0,
+  )
+  const capital = Object.values(opening.positions).reduce(
+    (sum, p) => sum + positionCost(p),
+    opening.cash,
   )
   // round the parts first so the displayed figures add up
   const r = Math.round(realized)

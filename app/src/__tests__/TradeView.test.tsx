@@ -3,6 +3,7 @@
 
 import { render, fireEvent, screen } from '@testing-library/react-native'
 import TradeView from '../components/TradeView'
+import { DEMO_MARKET } from '../market'
 import { buildTheme } from '../theme'
 import { INITIAL_STATE } from '../state'
 
@@ -16,6 +17,7 @@ function renderTicket(
   render(
     <TradeView
       t={t}
+      market={DEMO_MARKET}
       selected={INITIAL_STATE.selected}
       side="buy"
       qty={1}
@@ -71,7 +73,7 @@ describe('TradeView — quantity input', () => {
 
 describe('TradeView — holdings from state', () => {
   test('renders positions passed via props, not a hard-coded list', () => {
-    renderTicket({ positions: { '0050': { qty: 2, avgPrice: 198.4 } } })
+    renderTicket({ positions: { '0050': { qty: 2, avgPrice: 198.4, avgFx: 1 } } })
     expect(screen.getByText('元大台灣50')).toBeTruthy()
     expect(screen.getByText('2 股 · 均 198.4')).toBeTruthy()
     expect(screen.queryByText('輝達')).toBeNull() // seed NVDA not passed in
